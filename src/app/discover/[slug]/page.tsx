@@ -1,0 +1,19 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, CalendarClock, CircleAlert, ExternalLink, FileCheck2, HelpCircle, Layers3 } from "lucide-react";
+import { DemoMark } from "@/components/promotion-card";
+import { getPromotion } from "@/modules/intelligence/service";
+import { formatInstant } from "@/shared/time";
+
+export const dynamic = "force-dynamic";
+
+export default async function PromotionDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const promotion = await getPromotion(slug);
+  if (!promotion) notFound();
+  const qualificationLabel = { unknown: "尚未确认", verified: "已核实", ineligible: "不适用" }[promotion.qualification];
+  const stackingLabel = { unknown: "未知，不能默认有效", allowed: "规则允许", disallowed: "规则禁止" }[promotion.stacking];
+  return <section className="mx-auto max-w-4xl px-5 py-10 sm:py-14 lg:px-8"><Link href="/discover" className="focus-ring inline-flex items-center gap-2 rounded-lg text-sm font-bold text-brand hover:text-brand-deep"><ArrowLeft size={16} />返回发现</Link><div className="mt-8 rounded-[2rem] border border-line bg-surface p-6 shadow-[0_16px_45px_rgba(23,72,61,.06)] sm:p-10" data-testid="promotion-detail"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-surface-soft px-3 py-1.5 text-xs font-bold text-brand">{promotion.category}</span>{promotion.isDemo && <DemoMark />}<span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">资格{qualificationLabel}</span></div><h1 className="mt-6 text-3xl font-black leading-tight tracking-[-.04em] text-brand-deep sm:text-5xl">{promotion.title}</h1><p className="mt-5 max-w-2xl text-base leading-8 text-muted">{promotion.summary}</p><div className="mt-8 grid gap-3 border-y border-line py-5 sm:grid-cols-3"><Info icon={<CalendarClock size={17} />} label="活动有效期" value={`${formatInstant(promotion.startsAt, promotion.timeZone)} — ${formatInstant(promotion.endsAt, promotion.timeZone)}`} /><Info icon={<HelpCircle size={17} />} label="适用资格" value={qualificationLabel} /><Info icon={<Layers3 size={17} />} label="叠加关系" value={stackingLabel} /></div><div className="mt-9 grid gap-8 md:grid-cols-[1.15fr_.85fr]"><div><div className="flex items-center gap-2"><FileCheck2 size={19} className="text-brand" /><h2 className="text-lg font-extrabold text-brand-deep">规则版本 V{promotion.ruleVersion.version}</h2></div><ol className="mt-4 space-y-3">{promotion.ruleVersion.terms.map((term, index) => <li key={term} className="flex gap-3 rounded-2xl bg-surface-soft px-4 py-3 text-sm leading-6 text-brand-deep"><span className="mt-0.5 font-black text-brand">{index + 1}</span><span>{term}</span></li>)}</ol></div><div><div className="flex items-center gap-2"><CircleAlert size={19} className="text-accent" /><h2 className="text-lg font-extrabold text-brand-deep">证据来源</h2></div><div className="mt-4 space-y-3">{promotion.evidence.map((item) => <div key={item.id} className="rounded-2xl border border-line p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm font-bold text-brand-deep">{item.sourceLabel}</p>{item.isDemo && <span className="text-[10px] font-bold text-amber-700">示例</span>}</div><p className="mt-2 text-sm leading-6 text-muted">{item.excerpt}</p>{item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="focus-ring mt-3 inline-flex items-center gap-1 text-xs font-bold text-brand">打开来源<ExternalLink size={13} /></a>}</div>)}</div></div></div></div></section>;
+}
+
+function Info({ icon, label, value }: Readonly<{ icon: React.ReactNode; label: string; value: string }>) { return <div className="flex items-start gap-3"><span className="mt-0.5 text-brand">{icon}</span><div><p className="text-xs font-semibold text-muted">{label}</p><p className="mt-1 text-sm font-bold leading-5 text-brand-deep">{value}</p></div></div>; }
