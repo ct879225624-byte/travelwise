@@ -1,6 +1,6 @@
 # TravelWise
 
-TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Phase 1 建立模块化单体底座，当前只提供可核对的 DEMO 情报浏览流程；演示内容不代表真实有效的锦江荟优惠。
+TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Phase 2 在模块化单体底座上提供锦江荟规则、优惠活动、攻略与来源证据的 PostgreSQL 内容管理流程。
 
 ## 技术栈
 
@@ -9,6 +9,7 @@ TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Pha
 - Tailwind CSS 4.3.3，使用 shadcn/ui 的项目约定
 - PostgreSQL 17.11（Windows EDB 安装器）+ Drizzle ORM 0.45.4 / drizzle-kit 0.31.11
 - Zod 4.6.5、Vitest 5.0.3、Playwright 1.64.0
+- Auth.js `next-auth@5.0.0-beta.32` Credentials Provider、bcryptjs 12 rounds
 
 版本已写入 `package.json` 和 `package-lock.json`，安装环境要求 Node.js 24.x。
 
@@ -55,6 +56,24 @@ docker compose --profile test up -d db-test
 
 `db:generate` 只根据 schema 生成迁移，`db:check` 校验迁移历史，`db:migrate` 执行迁移。DEMO seed 仅接受本机非生产 PostgreSQL，并将开发夹具与审计记录放在同一个事务中。生产环境禁止 DEMO 数据源和 seed。
 
+## 管理后台与管理员初始化
+
+后台地址为 `/admin`，只有一个通过环境变量配置的管理员账户，没有公开注册。先生成密码哈希，再把结果写入被 Git 忽略的 `.env`：
+
+```powershell
+npm run admin:hash -- "至少 12 位的管理员密码"
+```
+
+配置 `AUTH_SECRET`、`ADMIN_EMAIL` 和 `ADMIN_PASSWORD_HASH` 后重启开发服务器。Auth.js 负责带 CSRF 保护的登录和加密 JWT 会话；每个页面、Server Action 和 API 写入口都会再次检查管理员邮箱。不要把明文密码、哈希或 `AUTH_SECRET` 写进 README、日志或 Git。
+
+后台支持活动草稿、待审核、发布、撤回、归档，活动编辑会写入 `promotion_versions`；规则修订会生成新的 `rule_versions`；攻略编辑会写入 `guide_versions`；来源可单独登记并关联活动、规则或攻略。发布活动必须至少关联一条来源证据。
+
+## 内容与来源
+
+长期规则使用 `rules` + `rule_versions`，限时活动使用 `promotions`；两者通过 `promotion_rules`、`promotion_evidence` 等关联表连接。活动生命周期（未开始、进行中、已结束、已归档、状态待确认）、信息核实状态（官方已核实、社区经验、待核实、存在冲突、需重新核实）和编辑发布状态是三个独立字段。
+
+首批 PostgreSQL Seed 内容包含 12 个攻略目录、一条官方核实的浦发锦江 WeHotel 联名卡 2026 住宿达标礼活动和一篇官方协议摘要攻略。来源链接和核实时间保存在 `evidence`；DEMO 内容保持明确标记。Seed 使用固定业务标识和 `onConflictDoNothing`，可以重复执行。
+
 ## 测试与检查
 
 ```powershell
@@ -78,6 +97,6 @@ npm run test:db
 
 ## 目录与文档
 
-`src/app` 和 `src/components` 负责公开页面；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules` 预留 intelligence、knowledge、decision、personal、admin 业务边界；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
+`src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
 
-设计细节见 [docs/architecture.md](./docs/architecture.md)，本轮验收记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)。
+设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。

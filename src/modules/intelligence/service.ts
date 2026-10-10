@@ -5,9 +5,9 @@ import { demoPromotions } from "./demo";
 import { slugSchema } from "./model";
 import { queryPublishedPromotions } from "./queries";
 
-export async function listPromotions() {
+export async function listPromotions(options: { search?: string; category?: string } = {}) {
   if (readEnvironment().source === "demo") return structuredClone(demoPromotions);
-  return queryPublishedPromotions(getDatabase(), { includeDemo: process.env.NODE_ENV !== "production" });
+  return queryPublishedPromotions(getDatabase(), { ...options, includeDemo: process.env.NODE_ENV !== "production" });
 }
 
 export async function getPromotion(slug: string) {

@@ -7,14 +7,19 @@ const sourceUrl = z.url().refine((value) => ["http:", "https:"].includes(new URL
 export const publicPromotionSchema = z.object({
   id: z.uuid(), slug: slugSchema, title: z.string().min(1), summary: z.string().min(1), category: z.string().min(1),
   programId: z.uuid(), programName: z.string().min(1), pointsName: z.string().min(1),
-  isDemo: z.boolean(), isSuspended: z.boolean(), startsAt: instantSchema, endsAt: instantSchema, timeZone: timeZoneSchema,
+  platform: z.string().default("锦江荟"), isDemo: z.boolean(), isSuspended: z.boolean(), startsAt: instantSchema.nullable(), endsAt: instantSchema.nullable(), timeZone: timeZoneSchema,
+  lifecycleStatus: z.enum(["scheduled", "active", "ended", "archived", "unknown"]).default("unknown"),
+  verificationStatus: z.enum(["official_verified", "community", "unverified", "conflict", "reverify"]).default("unverified"),
+  eligibility: z.array(z.string()).default([]), rewardType: z.string().nullable().default(null), rewardAmount: z.string().nullable().default(null), rewardUnit: z.string().nullable().default(null),
+  dates: z.object({ enrollmentStartsAt: instantSchema.nullable(), enrollmentEndsAt: instantSchema.nullable(), bookingStartsAt: instantSchema.nullable(), bookingEndsAt: instantSchema.nullable(), stayStartsAt: instantSchema.nullable(), stayEndsAt: instantSchema.nullable(), claimStartsAt: instantSchema.nullable(), claimEndsAt: instantSchema.nullable(), otherDeadlineAt: instantSchema.nullable() }).default({ enrollmentStartsAt: null, enrollmentEndsAt: null, bookingStartsAt: null, bookingEndsAt: null, stayStartsAt: null, stayEndsAt: null, claimStartsAt: null, claimEndsAt: null, otherDeadlineAt: null }),
+  brands: z.array(z.string()).default([]), channels: z.array(z.string()).default([]), regions: z.array(z.string()).default([]), steps: z.array(z.string()).default([]), notes: z.array(z.string()).default([]),
   qualification: z.enum(["unknown", "verified", "ineligible"]), stacking: z.enum(["unknown", "allowed", "disallowed"]),
   ruleVersion: z.object({ id: z.uuid(), version: z.int().positive(), terms: z.array(z.string().min(1)).min(1), isDemo: z.boolean() }),
   evidence: z.array(z.object({
-    id: z.uuid(), sourceLabel: z.string().min(1), sourceUrl: sourceUrl.nullable(), excerpt: z.string().min(1),
-    isDemo: z.boolean(), capturedAt: instantSchema, verifiedAt: instantSchema.nullable(),
+    id: z.uuid(), sourceLabel: z.string().min(1), sourceUrl: sourceUrl.nullable(), excerpt: z.string().min(1), sourceKind: z.enum(["official", "community", "other"]).default("other"), originalPublishedAt: instantSchema.nullable().default(null),
+    isDemo: z.boolean(), capturedAt: instantSchema, verifiedAt: instantSchema.nullable(), verificationStatus: z.enum(["official_verified", "community", "unverified", "conflict", "reverify"]).default("unverified"),
   }).refine((value) => value.isDemo || value.sourceUrl !== null, "Real evidence requires a source URL.")).min(1),
-}).refine((value) => Date.parse(value.endsAt) > Date.parse(value.startsAt), "Invalid promotion time range.")
+}).refine((value) => !value.startsAt || !value.endsAt || Date.parse(value.endsAt) > Date.parse(value.startsAt), "Invalid promotion time range.")
   .refine((value) => !value.isDemo || value.title.startsWith("DEMO"), "Demo titles must start with DEMO.")
   .refine((value) => value.isDemo || (!value.ruleVersion.isDemo && value.evidence.every((item) => !item.isDemo)), "Real promotions must not use DEMO rules or evidence.");
 
@@ -23,7 +28,8 @@ export type PublicPromotion = z.infer<typeof publicPromotionSchema>;
 // End is exclusive: an offer that ends at 00:00 is no longer active at 00:00.
 export function getPromotionState(promotion: Pick<PublicPromotion, "startsAt" | "endsAt" | "isSuspended">, now = new Date()) {
   if (promotion.isSuspended) return "已暂停";
-  if (now.getTime() < Date.parse(promotion.startsAt)) return "未开始";
-  if (now.getTime() >= Date.parse(promotion.endsAt)) return "已结束";
+  if (!promotion.startsAt || !promotion.endsAt) return "状态待确认";
+  if (now.getTime() < Date.parse(promotion.startsAt!)) return "未开始";
+  if (now.getTime() >= Date.parse(promotion.endsAt!)) return "已结束";
   return "进行中";
 }

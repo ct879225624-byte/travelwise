@@ -18,7 +18,7 @@ export function PromotionCard({ promotion }: Readonly<{ promotion: PublicPromoti
       <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{promotion.summary}</p>
       <div className="mt-5 space-y-2 border-t border-line pt-4 text-xs text-muted">
         <div className="flex items-center gap-2"><Coins size={15} className="text-accent" /><span>{promotion.programName} · {promotion.pointsName}</span></div>
-        <div className="flex items-center gap-2"><CalendarDays size={15} className="text-brand" /><span>截至 {formatInstant(promotion.endsAt, promotion.timeZone)}</span></div>
+        <div className="flex items-center gap-2"><CalendarDays size={15} className="text-brand" /><span>截至 {promotion.endsAt ? formatInstant(promotion.endsAt, promotion.timeZone) : "未知"}</span></div>
       </div>
       <Link href={`/discover/${promotion.slug}`} className="focus-ring mt-6 inline-flex items-center justify-between rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-deep">查看规则与证据<ArrowUpRight size={17} /></Link>
     </Card>

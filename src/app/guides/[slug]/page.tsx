@@ -1,0 +1,10 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { getPublishedGuide } from "@/modules/knowledge/service";
+
+export const dynamic = "force-dynamic";
+
+export default async function GuideDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params; const result = await getPublishedGuide(slug); if (!result) notFound(); const { guide, category, program, linkedRules, linkedPromotions, linkedEvidence } = result;
+  return <article className="mx-auto max-w-4xl px-5 py-12 sm:py-16 lg:px-8"><Link href="/guides" className="text-sm font-bold text-brand">← 返回攻略</Link><div className="mt-8 rounded-[2rem] border border-line bg-surface p-7 sm:p-10"><p className="text-xs font-bold text-accent">{category.name} · {program.name}</p><h1 className="mt-4 text-3xl font-black leading-tight text-brand-deep sm:text-5xl">{guide.title}</h1><p className="mt-5 text-base leading-8 text-muted">{guide.summary}</p><div className="mt-8 whitespace-pre-wrap border-t border-line pt-8 text-sm leading-8 text-brand-deep">{guide.body}</div><div className="mt-8 flex flex-wrap gap-2">{guide.tags.map((tag) => <span key={tag} className="rounded-full bg-surface-soft px-3 py-1 text-xs font-bold text-brand">#{tag}</span>)}</div>{linkedRules.length > 0 && <div className="mt-8 border-t border-line pt-6"><h2 className="font-black text-brand-deep">关联规则</h2><ul className="mt-3 space-y-2 text-sm text-muted">{linkedRules.map(({ rule, version }) => <li key={version.id}>{rule.name} · V{version.version}</li>)}</ul></div>}{linkedPromotions.length > 0 && <div className="mt-6"><h2 className="font-black text-brand-deep">关联活动</h2><ul className="mt-3 space-y-2 text-sm text-muted">{linkedPromotions.map(({ promotion }) => <li key={promotion.id}><Link className="text-brand" href={`/discover/${promotion.slug}`}>{promotion.title}</Link></li>)}</ul></div>}<p className="mt-6 text-xs font-bold text-muted">信息状态：{guide.verificationStatus === "official_verified" ? "官方已核实" : guide.verificationStatus === "community" ? "社区经验" : "待核实"} · {linkedEvidence.length} 条来源证据</p></div></article>;
+}

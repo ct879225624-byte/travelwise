@@ -10,8 +10,8 @@ export default defineConfig([
     files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{
-        group: ["@/db/*", "@/modules/personal/*", "@/modules/admin/*"],
-        message: "Pages use public module services; private/admin data has no unauthenticated UI access.",
+        group: ["@/db/*", "@/modules/personal/*"],
+        message: "Public pages cannot import database or personal data directly.",
       }] }],
     },
   },

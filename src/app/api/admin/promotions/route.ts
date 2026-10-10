@@ -1,0 +1,7 @@
+import { NextRequest } from "next/server";
+import { requireAdminApi, AdminUnauthorizedError } from "@/modules/admin/auth";
+import { listAdminPromotions, promotionInputSchema, savePromotion } from "@/modules/admin/service";
+
+function sameOrigin(request: NextRequest) { if (request.headers.get("sec-fetch-site") === "same-origin") return true; const origin = request.headers.get("origin"); return Boolean(origin && (() => { try { return new URL(origin).host === request.nextUrl.host; } catch { return false; } })()); }
+export async function GET() { try { await requireAdminApi(); return Response.json(await listAdminPromotions()); } catch (error) { if (error instanceof AdminUnauthorizedError) return Response.json({ error: "Unauthorized" }, { status: 401 }); throw error; } }
+export async function POST(request: NextRequest) { try { const admin = await requireAdminApi(); if (!sameOrigin(request)) return Response.json({ error: "CSRF validation failed" }, { status: 403 }); const parsed = promotionInputSchema.safeParse(await request.json()); if (!parsed.success) return Response.json({ error: "Invalid input" }, { status: 400 }); const id = await savePromotion(parsed.data, null, admin.email); return Response.json({ id }, { status: 201 }); } catch (error) { if (error instanceof AdminUnauthorizedError) return Response.json({ error: "Unauthorized" }, { status: 401 }); return Response.json({ error: "Unable to save promotion" }, { status: 400 }); } }

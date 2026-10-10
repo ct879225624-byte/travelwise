@@ -2,7 +2,7 @@
 
 ## 范围
 
-Phase 1 使用 Next.js App Router 的模块化单体。页面、服务、数据模型在一个项目中，但页面不直接拼接数据库查询；公开活动由 `modules/intelligence/service.ts` 选择 DEMO 或 PostgreSQL 数据源，PostgreSQL 查询只返回公开 DTO。没有微服务、队列或 Kubernetes。
+Phase 2 继续使用 Next.js App Router 的模块化单体。页面、服务、数据模型在一个项目中，但公开页面仍只读取公开 DTO；后台页面、Server Action 和 API Route 在服务端检查 Auth.js 管理员会话后写 PostgreSQL。没有微服务、队列或 Kubernetes。
 
 ## 模块边界
 
@@ -14,20 +14,23 @@ app (公开页面)
           -> db/client + db/schema (PostgreSQL)
       -> intelligence/demo (明确的开发夹具)
 
-knowledge / decision / personal / admin (独立业务边界)
-  -> Phase 1 只保留职责说明与持久化结构，未提供写入 API
+knowledge (公开攻略读取)
+admin (管理员内容写入、审计、版本)
+decision / personal (Phase 2 仍只保留职责说明)
 ```
 
-页面层不导入 `db`、`personal` 或 `admin`。ESLint 的受限导入规则和服务端 `server-only` 边界共同防止把个人数据或管理数据带进公开页面。
+公开页面不导入 `db` 或 `personal`；`/admin` 页面只通过受保护的 admin service 读取和写入。ESLint 的受限导入规则和服务端 `server-only` 边界防止个人数据进入公开页面。
 
 ## 数据模型
 
-| 概念 | Phase 1 表 | 关键设计 |
+| 概念 | 表 | 关键设计 |
 | --- | --- | --- |
 | Program | `programs` | `code` 是通用会员计划标识；没有写死某个品牌 |
 | Rule / RuleVersion | `rules`, `rule_versions` | 版本有生效区间、时区、条款快照；活动通过复合外键绑定对应计划 |
-| Promotion | `promotions` | `starts_at/ends_at` 是活动期限；发布状态、暂停状态、Demo 状态分开 |
-| Evidence | `evidence` | 来源 URL、摘录、采集/验证时间；真实证据必须有 URL |
+| Promotion | `promotions` | 活动时间窗口可为空；生命周期、核实状态、编辑状态、Demo 状态分开 |
+| PromotionVersion | `promotion_versions` | 每次后台保存的不可变 JSON 快照和修订原因 |
+| Guide | `guides`, `guide_categories` | 12 个 V1 研究目录、正文、标签、发布状态 |
+| Evidence | `evidence` + 关联表 | 来源 URL、发布者类别、摘要、采集/核实时间；真实证据必须有 URL |
 | Wallet | `wallets` | 预留 `owner_id + program_id` 租户隔离 |
 | 积分批次 | `point_batches` | 来源、获得数量、剩余数量、到期时间分开，使用 bigint |
 | Action | `actions` | 个人 `claim_deadline` 独立于活动结束时间；参与状态独立于活动状态 |
@@ -46,11 +49,11 @@ knowledge / decision / personal / admin (独立业务边界)
 
 ## 权限边界
 
-Phase 1 没有认证系统，也没有管理 API、Server Action 或个人写入接口。`owners` 和复合外键只为未来租户隔离准备，不能替代认证。完成可靠身份认证、服务端角色授权、输入校验和审计后，才可以增加 Admin/Personal 写操作。
+Phase 2 使用 Auth.js Credentials Provider。管理员邮箱和 bcrypt 密码哈希只来自环境变量，JWT 会话默认 8 小时，登录入口由 Auth.js 处理 CSRF。`requireAdmin` 在页面和 Server Action 内执行，API 写入口还要求 same-origin 或 `Sec-Fetch-Site: same-origin`。`owners` 仍只是未来个人租户隔离预留，不能替代管理员认证。关键发布、撤回、归档、规则修订、证据写入和攻略修改写入 `audit_logs`。
 
 ## 数据源
 
-开发默认 `demo`，用于稳定地完成页面和浏览器冒烟测试。设置 `TRAVELWISE_DATA_SOURCE=postgres` 后，服务只从已迁移的 PostgreSQL 读取；数据库连接失败会报错，不会悄悄回退到 DEMO。生产配置模板默认 PostgreSQL，禁止 DEMO。
+开发默认 `demo`，用于稳定地完成公开页面冒烟测试。设置 `TRAVELWISE_DATA_SOURCE=postgres` 后，公开页面只从已迁移的 PostgreSQL 读取；数据库连接失败会报错，不会悄悄回退到 DEMO。生产配置模板默认 PostgreSQL，禁止 DEMO。后台始终使用 PostgreSQL，因为草稿、审核和审计不能保存在本地状态。
 
 ## 运行与迁移
 
@@ -58,6 +61,10 @@ Phase 1 没有认证系统，也没有管理 API、Server Action 或个人写入
 
 Windows 本地验收使用 PostgreSQL 17 服务 `postgresql-x64-17`，只监听 `127.0.0.1:5432`。`travelwise_dev` 和 `travelwise_test` 是独立数据库，分别由同名的非超级用户角色拥有；撤销 PUBLIC CONNECT 后，测试角色不能连接开发库。集成测试只清理已确认的测试库，开发库不会被测试清空。密码只存在被 Git 忽略的环境文件中。
 
+## Phase 2 数据来源
+
+首批真实内容来自可访问的官方公开页面：浦发银行《浦发银行锦江WeHotel联名信用卡权益细则》（活动期、15 间夜/10000 积分和领取窗口）以及锦江荟 App 软件许可及服务协议（实际支付金额积分公式与优惠抵扣不计积分）。系统保存 URL、来源类别、摘录、记录时间和核实状态；来源失效或条款变化时应创建新规则版本并填写修订原因。
+
 ## 后续阶段建议
 
-Phase 2 需要 Owner 单独授权后，从一项决策计算器开始：先建 Scenario/Quote 的输入和输出契约，再实现纯函数计算与单元测试。随后再做知识库规则版本浏览，最后在认证完成后开放 Personal 和 Admin 服务。任何真实优惠接入前都要补充来源、校验和修订流程。
+Phase 3 再处理完整视觉系统、高级浏览体验和更丰富的版本对比。积分计算、钱包、自动报名、爬虫和个人账户仍不在本阶段范围内。
