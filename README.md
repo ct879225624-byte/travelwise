@@ -7,7 +7,7 @@ TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Pha
 - Next.js 16.4.0 / App Router / React 19.3.0
 - TypeScript 6.0.3 strict mode
 - Tailwind CSS 4.3.3，使用 shadcn/ui 的项目约定
-- PostgreSQL 18 + Drizzle ORM 0.45.4 / drizzle-kit 0.31.11
+- PostgreSQL 17.11（Windows EDB 安装器）+ Drizzle ORM 0.45.4 / drizzle-kit 0.31.11
 - Zod 4.6.5、Vitest 5.0.3、Playwright 1.64.0
 
 版本已写入 `package.json` 和 `package-lock.json`，安装环境要求 Node.js 24.x。
@@ -29,16 +29,28 @@ npm run dev
 
 ## PostgreSQL 与迁移
 
-本机需要 Docker Desktop，或安装 PostgreSQL 18 并让它监听本地 5432。项目提供了 [compose.yaml](./compose.yaml)：
+Windows 开发默认使用 PostgreSQL 17 本地服务；不需要安装 Docker Desktop。Phase 1B 使用 WinGet 的官方 EDB 安装器（当前验证版本 17.11-5）：
+
+```powershell
+winget install --id PostgreSQL.PostgreSQL.17 --exact --accept-source-agreements --accept-package-agreements
+```
+
+安装时只启用数据库服务和命令行工具，监听 `127.0.0.1:5432`。如果本机已有 PostgreSQL，请复用对应服务，不要卸载或覆盖现有实例。项目也保留了 [compose.yaml](./compose.yaml) 作为没有本地服务时的可复现备用方案：
 
 ```powershell
 Copy-Item .env.example .env
-# 在 .env 设置 POSTGRES_PASSWORD，并填写 DATABASE_URL
-docker compose up -d db
+# 在 .env 填写本地服务创建的 travelwise_dev / travelwise_test 连接串
 npm run db:migrate
 npm run db:seed
 $env:TRAVELWISE_DATA_SOURCE = "postgres"
 npm run dev
+```
+
+使用 Compose 备用方案时，在填写 `.env` 的两个本地密码后执行：
+
+```powershell
+docker compose up -d db
+docker compose --profile test up -d db-test
 ```
 
 `db:generate` 只根据 schema 生成迁移，`db:check` 校验迁移历史，`db:migrate` 执行迁移。DEMO seed 仅接受本机非生产 PostgreSQL，并将开发夹具与审计记录放在同一个事务中。生产环境禁止 DEMO 数据源和 seed。
@@ -56,15 +68,13 @@ npm run build
 
 首次运行页面冒烟测试时先安装 Chromium：`npm run test:install`。浏览器文件放在项目的 `.cache/ms-playwright`，已被 Git 忽略。
 
-浏览器冒烟测试使用 DEMO 数据，不依赖数据库。数据库集成测试需要独立的测试库，名称必须以 `_test` 结尾：
+浏览器冒烟测试使用 DEMO 数据，不依赖数据库。数据库集成测试需要独立的测试库，名称必须以 `_test` 结尾；`.env` 中的 `TEST_DATABASE_URL` 应指向 `travelwise_test`：
 
 ```powershell
-docker compose --profile test up -d db-test
-$env:TEST_DATABASE_URL = "postgres://travelwise:<password>@127.0.0.1:5433/travelwise_test"
 npm run test:db
 ```
 
-没有 Docker 或 PostgreSQL 时，静态检查、单元测试和 DEMO 浏览器测试仍可运行；迁移执行与数据库集成测试必须记录为环境阻碍，不得把跳过或失败说成通过。
+`npm run test:e2e:db` 会启动 PostgreSQL 数据源的独立开发服务器并读取同一个 `DATABASE_URL`。没有 PostgreSQL 时，静态检查、单元测试和 DEMO 浏览器测试仍可运行；迁移执行与数据库集成测试必须记录为环境阻碍，不得把跳过或失败说成通过。
 
 ## 目录与文档
 

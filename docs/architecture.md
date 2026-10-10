@@ -56,6 +56,8 @@ Phase 1 没有认证系统，也没有管理 API、Server Action 或个人写入
 
 `drizzle.config.ts` 只负责 schema、迁移目录和 SQL 生成/检查；`scripts/migrate.ts` 使用 `DATABASE_URL` 执行迁移，并将连接错误压缩为不泄漏凭据的消息。`scripts/seed.ts` 仅允许本机非生产连接，并将 DEMO 数据和 `AuditLog` 写入同一事务。
 
+Windows 本地验收使用 PostgreSQL 17 服务 `postgresql-x64-17`，只监听 `127.0.0.1:5432`。`travelwise_dev` 和 `travelwise_test` 是独立数据库，分别由同名的非超级用户角色拥有；撤销 PUBLIC CONNECT 后，测试角色不能连接开发库。集成测试只清理已确认的测试库，开发库不会被测试清空。密码只存在被 Git 忽略的环境文件中。
+
 ## 后续阶段建议
 
 Phase 2 需要 Owner 单独授权后，从一项决策计算器开始：先建 Scenario/Quote 的输入和输出契约，再实现纯函数计算与单元测试。随后再做知识库规则版本浏览，最后在认证完成后开放 Personal 和 Admin 服务。任何真实优惠接入前都要补充来源、校验和修订流程。
