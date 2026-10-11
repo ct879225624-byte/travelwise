@@ -12,7 +12,8 @@ export const demoPromotions = publicPromotionSchema.array().parse([{
   summary: "一个用于演示的多倍积分活动。先读规则、核对资格，再衡量额外投入是否值得。",
   programId: demoProgram.id, programName: demoProgram.name, pointsName: demoProgram.pointsName,
   isDemo: true, isSuspended: false, startsAt: "2026-10-01T00:00:00+08:00", endsAt: "2026-12-01T00:00:00+08:00", timeZone: "Asia/Shanghai",
-  qualification: "unknown", stacking: "unknown",
+  lifecycleStatus: "active", verificationStatus: "unverified", qualification: "unknown", stacking: "unknown",
+  publishedAt: "2026-09-28T10:00:00+08:00", updatedAt: "2026-10-09T10:00:00+08:00",
   ruleVersion: { id: "40000000-0000-4000-8000-000000000001", version: 1, isDemo: true, terms: [
     "DEMO：仅模拟通过指定房价获得额外积分的阅读流程，不代表锦江荟真实活动。",
     "资格尚未确认。会员等级、预订渠道、参与酒店和报名要求需要逐一核对。",

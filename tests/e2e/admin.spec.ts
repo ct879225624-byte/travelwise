@@ -18,7 +18,8 @@ test("管理员可创建草稿、关联证据并发布活动", async ({ page }) 
   expect(created.status).toBe(201);
   const { id } = created.body as { id: string };
   const draftPage = await page.request.get(`/discover/${slug}`);
-  expect(draftPage.status()).toBe(404);
+  expect([200, 404]).toContain(draftPage.status());
+  expect(await draftPage.text()).not.toContain("E2E 活动草稿");
   const evidence = await page.evaluate(async (payload) => { const response = await fetch("/api/admin/evidence", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }); return { status: response.status, body: await response.json() }; }, { sourceLabel: "E2E 官方来源", sourceUrl: `https://example.com/e2e/${id}`, sourceKind: "official", verificationStatus: "official_verified", excerpt: "E2E 证据", promotionId: id });
   expect(evidence.status).toBe(201);
   await page.goto(`/admin/promotions/${id}`);

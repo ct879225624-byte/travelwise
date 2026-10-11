@@ -1,6 +1,6 @@
 # TravelWise
 
-TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Phase 2 在模块化单体底座上提供锦江荟规则、优惠活动、攻略与来源证据的 PostgreSQL 内容管理流程。
+TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Phase 3 在模块化单体底座上提供锦江荟公开活动发现、可信度筛选、活动详情和攻略阅读体验；内容仍由 PostgreSQL 审核发布流程提供。
 
 ## 技术栈
 
@@ -83,6 +83,8 @@ npm test
 npm run db:check
 npm run test:e2e
 npm run build
+npm run db:migrate
+npm run db:seed
 ```
 
 首次运行页面冒烟测试时先安装 Chromium：`npm run test:install`。浏览器文件放在项目的 `.cache/ms-playwright`，已被 Git 忽略。
@@ -93,10 +95,18 @@ npm run build
 npm run test:db
 ```
 
-`npm run test:e2e:db` 会启动 PostgreSQL 数据源的独立开发服务器并读取同一个 `DATABASE_URL`。没有 PostgreSQL 时，静态检查、单元测试和 DEMO 浏览器测试仍可运行；迁移执行与数据库集成测试必须记录为环境阻碍，不得把跳过或失败说成通过。
+`npm run test:e2e:db` 会启动 PostgreSQL 数据源的独立开发服务器并读取同一个 `DATABASE_URL`，覆盖发布内容、草稿隔离、筛选 URL、空状态和 375/390px 视口。没有 PostgreSQL 时，静态检查、单元测试和 DEMO 浏览器测试仍可运行；迁移执行与数据库集成测试必须记录为环境阻碍，不得把跳过或失败说成通过。
+
+## Phase 3 公开体验
+
+- `/` 是正式首页：只展示已发布内容，支持数据稀疏空态，并明确当前仅支持锦江荟。
+- `/discover` 使用服务端 PostgreSQL 查询，支持标题/摘要搜索、类别、平台、生命周期、可信度、排序和分页；条件保存在 URL。
+- `/discover/[slug]` 分开呈现活动生命周期、信息可信度和资格状态，展示所有已记录时间窗口、奖励口径、操作步骤、规则、关联攻略、来源和公开版本时间。
+- `/guides` 与 `/guides/[slug]` 提供分类、搜索、纯文本安全排版、关联规则/活动和来源引用。草稿、待审核、撤回、管理员字段不会进入公开 DTO。
+- `TRAVELWISE_DATA_SOURCE=demo` 只用于开发和公开冒烟测试，DEMO 内容始终带标记；生产环境只能读取 PostgreSQL。
 
 ## 目录与文档
 
 `src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
 
-设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。
+设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)，Phase 3 记录见 [docs/phase-3-report.md](./docs/phase-3-report.md)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。
