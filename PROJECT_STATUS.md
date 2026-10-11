@@ -7,3 +7,9 @@
 - 已验证：Phase 2 增量迁移、seed 两次幂等、真实 PostgreSQL 集成测试（6 项）、check、DEMO E2E（6 项通过/2 项无数据库跳过）、PostgreSQL E2E（8 项）、build 全部通过。
 - 内容：开发库包含 12 个攻略分类、1 条官方核实真实活动、1 篇官方协议摘要攻略、1 条 DEMO 活动和来源审计记录；E2E 新增记录仅用于验收。
 - Gate：`TRAVELWISE_PHASE_1_GATE=PASS`，`TRAVELWISE_PHASE_2_GATE=PASS`。
+
+## TravelWise Phase 4 完成
+
+- 已交付：三类无状态计算器、规则适用性与资格解释、优惠叠加校验、活动详情跳转、桌面/移动截图和验收报告。
+- 已确认：复用现有 Rule/RuleVersion/Promotion/Evidence；不新增用户报价持久化表，Quote/Scenario 使用可序列化领域快照。
+- Gate：`TRAVELWISE_PHASE_4_GATE=PASS`。未进入 Phase 5。

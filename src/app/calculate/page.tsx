@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { ArrowRight, CircleDashed, Coins, GitCompareArrows } from "lucide-react";
-import { SectionHeading } from "@/components/section-heading";
+import { CalculatorCenter } from "./calculator-center";
 
-export default function CalculatePage() { return <section className="mx-auto max-w-6xl px-5 py-12 sm:py-16 lg:px-8"><SectionHeading eyebrow="Decision" title="把实际价值算清楚" description="计算器还在搭建中。V1 先把输入和判断边界写清楚，避免用一条看似漂亮的数字替代真实规则。" /><div className="mt-10 grid gap-5 md:grid-cols-3">{[[Coins, "房价与多倍积分", "比较现金价格、预期返分与积分价值。"], [GitCompareArrows, "折扣与优惠券组合", "逐项确认会员折扣、活动价和券是否可以叠加。"], [CircleDashed, "活动增量投入产出", "分开记录额外支出、机会成本与已兑现收益。"]].map(([Icon, title, text]) => { const Component = Icon as typeof Coins; return <article key={title as string} className="rounded-3xl border border-line bg-surface p-6"><span className="grid size-11 place-items-center rounded-2xl bg-amber-50 text-accent"><Component size={21} /></span><h2 className="mt-6 text-xl font-extrabold text-brand-deep">{title as string}</h2><p className="mt-3 text-sm leading-7 text-muted">{text as string}</p><p className="mt-5 text-xs font-bold text-amber-700">后续阶段入口</p></article>; })}</div><div className="mt-8 flex flex-col gap-4 rounded-3xl border border-brand/15 bg-surface-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"><div><p className="text-sm font-bold text-brand-deep">想先从一条活动开始？</p><p className="mt-1 text-sm text-muted">详情页会展示规则版本、未知项与证据。</p></div><Link href="/discover" className="focus-ring inline-flex items-center gap-2 text-sm font-bold text-brand">浏览情报<ArrowRight size={16} /></Link></div></section>; }
+export default function CalculatePage() {
+  return <CalculatorCenter />;
+}

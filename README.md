@@ -1,6 +1,6 @@
 # TravelWise
 
-TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Phase 3 在模块化单体底座上提供锦江荟公开活动发现、可信度筛选、活动详情和攻略阅读体验；内容仍由 PostgreSQL 审核发布流程提供。
+TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Phase 4 在 Phase 3 的公开活动和规则审计基础上，提供现金/积分经济价值计算、优惠叠加校验和活动增量回报分析；内容仍由 PostgreSQL 审核发布流程提供。
 
 ## 技术栈
 
@@ -105,8 +105,17 @@ npm run test:db
 - `/guides` 与 `/guides/[slug]` 提供分类、搜索、纯文本安全排版、关联规则/活动和来源引用。草稿、待审核、撤回、管理员字段不会进入公开 DTO。
 - `TRAVELWISE_DATA_SOURCE=demo` 只用于开发和公开冒烟测试，DEMO 内容始终带标记；生产环境只能读取 PostgreSQL。
 
+## Phase 4 计算中心
+
+- `/calculate` 展示三类计算器；也可以直接打开 `/calculate/rates`、`/calculate/offers`、`/calculate/rewards`。
+- 房价比较使用整数分和微元积分估值：`净增量价值 = 额外积分 × 每积分估值 − 额外现金 − 其他成本`。积分未知、退改权益不同或报价时间不同会降低结论确定性。
+- 优惠比较支持最终报价模式和叠加模拟模式。叠加关系逐对检查；未知或有条件关系会阻止“已确认可用”结果，用户明确勾选后才进行假设模拟。
+- 活动回报以“不参加活动”为基准，只把用户输入的新增经济成本、参与费用和放弃权益计入成本；预期积分和待领取奖励不会被解释为已兑现现金收益。
+- `src/modules/decision` 是无 React、无数据库依赖的纯函数领域层，包含金额边界、报价、叠加、活动、资格和规则适用性判断。`Quote` 与 `ScenarioSnapshot` 是可复制/导出的无状态快照类型，Phase 4 不写入用户私人报价。
+- 活动详情页只在有结构化奖励口径时提供“计算这项活动收益”跳转；官方核实且非 DEMO 的积分数量才会预填，其他情况只带活动引用。
+
 ## 目录与文档
 
-`src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
+`src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/modules/decision` 负责 Phase 4 计算与规则校验；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
 
-设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)，Phase 3 记录见 [docs/phase-3-report.md](./docs/phase-3-report.md)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。
+设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)，Phase 3 记录见 [docs/phase-3-report.md](./docs/phase-3-report.md)，Phase 4 记录见 [docs/phase-4-report.md](./docs/phase-4-report.md)。计算器截图见 [docs/screenshots](./docs/screenshots)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。
