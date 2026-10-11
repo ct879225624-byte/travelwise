@@ -74,7 +74,7 @@
 ## 10. Git
 
 - 建议提交：`feat: complete TravelWise phase 3 frontend experience`
-- Commit SHA：完成提交后回填。
+- 功能提交 SHA：`7167ddf`；本报告随后作为文档提交落盘，最终 HEAD 以最终回复中的 `git log -1` 为准。
 - 工作区：提交后应保持清洁。
 
 ## Phase 3 Gate
