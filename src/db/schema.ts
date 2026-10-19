@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -13,7 +13,12 @@ export const lifecycleStatus = pgEnum("lifecycle_status", ["scheduled", "active"
 export const sourceKind = pgEnum("source_kind", ["official", "community", "other"]);
 export const qualification = pgEnum("qualification", ["unknown", "verified", "ineligible"]);
 export const stacking = pgEnum("stacking", ["unknown", "allowed", "disallowed"]);
-export const actionStatus = pgEnum("action_status", ["saved", "participating", "awaiting_reward", "completed", "cancelled"]);
+export const actionStatus = pgEnum("action_status", ["saved", "planned", "registered", "participating", "in_progress", "likely_qualified", "qualified", "awaiting_reward", "claimed", "reward_credited", "completed", "abandoned", "failed", "expired", "cancelled"]);
+export const pointTransactionKind = pgEnum("point_transaction_kind", ["credit", "debit", "expire", "adjustment"]);
+export const rewardRecordKind = pgEnum("reward_record_kind", ["expected", "acquired", "realized"]);
+export const rewardRecordType = pgEnum("reward_record_type", ["cash_saving", "points", "coupon"]);
+export const taskDeadlineSource = pgEnum("task_deadline_source", ["official", "rule-derived", "manual", "unconfirmed"]);
+export const taskStatus = pgEnum("task_status", ["todo", "completed", "cancelled"]);
 
 export const programs = pgTable("programs", {
   id: id(), code: text("code").notNull().unique(), name: text("name").notNull(), kind: programKind("kind").notNull(),
@@ -73,7 +78,7 @@ export const promotions = pgTable("promotions", {
 export const promotionVersions = pgTable("promotion_versions", {
   id: id(), promotionId: uuid("promotion_id").notNull().references(() => promotions.id), version: integer("version").notNull(),
   snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(), revisionReason: text("revision_reason").notNull(), actor: text("actor").notNull(), createdAt: createdAt(),
-}, (t) => [unique("promotion_version_number").on(t.promotionId, t.version), check("promotion_version_positive", sql`${t.version} > 0`)]);
+}, (t) => [unique("promotion_version_number").on(t.promotionId, t.version), unique("promotion_version_id_promotion").on(t.id, t.promotionId), check("promotion_version_positive", sql`${t.version} > 0`)]);
 
 export const promotionRules = pgTable("promotion_rules", {
   promotionId: uuid("promotion_id").notNull().references(() => promotions.id), ruleVersionId: uuid("rule_version_id").notNull().references(() => ruleVersions.id), createdAt: createdAt(),
@@ -125,36 +130,104 @@ export const guideEvidence = pgTable("guide_evidence", {
 }, (t) => [unique("guide_evidence_unique").on(t.guideId, t.evidenceId)]);
 
 // Owner IDs reserve tenant scope; this table is not an authentication system.
-export const owners = pgTable("owners", { id: id(), createdAt: createdAt() });
+export const owners = pgTable("owners", {
+  id: id(), authSubject: text("auth_subject").unique(), createdAt: createdAt(),
+});
 
 export const wallets = pgTable("wallets", {
   id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), programId: uuid("program_id").notNull().references(() => programs.id),
-  membershipTier: text("membership_tier"), createdAt: createdAt(),
+  membershipTier: text("membership_tier"), pointsValidUntil: instant("points_valid_until"), tierExpiresAt: instant("tier_expires_at"),
+  benefits: jsonb("benefits").$type<Array<{ name: string; kind: string; expiresAt: string | null; usedAt: string | null }>>().notNull().default([]),
+  cardHeld: boolean("card_held"), cardType: text("card_type"), notes: text("notes"), lastVerifiedAt: instant("last_verified_at"),
+  createdAt: createdAt(), updatedAt: updatedAt(),
 }, (t) => [unique("wallet_owner_program").on(t.ownerId, t.programId), unique("wallet_id_owner").on(t.id, t.ownerId), unique("wallet_id_program").on(t.id, t.programId)]);
 
 export const pointBatches = pgTable("point_batches", {
   id: id(), walletId: uuid("wallet_id").notNull(), ownerId: uuid("owner_id").notNull(), source: text("source").notNull(),
   earnedPoints: bigint("earned_points", { mode: "bigint" }).notNull(), remainingPoints: bigint("remaining_points", { mode: "bigint" }).notNull(),
-  earnedAt: instant("earned_at").notNull(), expiresAt: instant("expires_at"), createdAt: createdAt(),
+  sourceType: text("source_type").notNull().default("other"), creditedAt: instant("credited_at").notNull().defaultNow(),
+  earnedAt: instant("earned_at").notNull(), expiresAt: instant("expires_at"), expiryStatus: text("expiry_status").notNull().default("unknown"), promotionId: uuid("promotion_id"), programId: uuid("program_id"), evidenceNote: text("evidence_note"),
+  idempotencyKey: text("idempotency_key"), updatedAt: updatedAt(), createdAt: createdAt(),
 }, (t) => [
   foreignKey({ columns: [t.walletId, t.ownerId], foreignColumns: [wallets.id, wallets.ownerId], name: "batch_wallet_owner_fk" }),
+  foreignKey({ columns: [t.promotionId, t.programId], foreignColumns: [promotions.id, promotions.programId], name: "batch_promotion_program_fk" }),
+  foreignKey({ columns: [t.walletId, t.programId], foreignColumns: [wallets.id, wallets.programId], name: "batch_wallet_program_fk" }),
+  unique("batch_owner_key").on(t.ownerId, t.idempotencyKey), check("batch_expiry_status", sql`(${t.expiryStatus} = 'known' AND ${t.expiresAt} IS NOT NULL) OR (${t.expiryStatus} IN ('unknown', 'never') AND ${t.expiresAt} IS NULL)`),
   check("point_amounts_valid", sql`${t.earnedPoints} >= 0 AND ${t.remainingPoints} >= 0 AND ${t.remainingPoints} <= ${t.earnedPoints}`),
-  check("point_expiry_valid", sql`${t.expiresAt} IS NULL OR ${t.expiresAt} > ${t.earnedAt}`), index("batch_owner_expiry").on(t.ownerId, t.expiresAt),
+  check("point_expiry_valid", sql`${t.expiresAt} IS NULL OR ${t.expiresAt} > ${t.earnedAt}`), unique("point_batch_id_wallet").on(t.id, t.walletId), unique("point_batch_id_owner").on(t.id, t.ownerId), index("batch_owner_expiry").on(t.ownerId, t.expiresAt),
 ]);
 
 export const actions = pgTable("actions", {
   id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), promotionId: uuid("promotion_id").notNull(), walletId: uuid("wallet_id").notNull(),
-  programId: uuid("program_id").notNull(), status: actionStatus("status").notNull().default("saved"), claimDeadline: instant("claim_deadline"),
-  realizedSavingMinor: bigint("realized_saving_minor", { mode: "bigint" }), currency: text("currency").notNull().default("CNY"), createdAt: createdAt(),
+  programId: uuid("program_id").notNull(), promotionVersionId: uuid("promotion_version_id"), ruleVersionId: uuid("rule_version_id"),
+  cycleKey: text("cycle_key").notNull().default("default"), status: actionStatus("status").notNull().default("saved"), participationAt: instant("participation_at"),
+  progress: jsonb("progress").$type<Record<string, unknown>>().notNull().default({}), expectedRewardPoints: bigint("expected_reward_points", { mode: "bigint" }),
+  actualRewardPoints: bigint("actual_reward_points", { mode: "bigint" }), claimDeadline: instant("claim_deadline"), claimedAt: instant("claimed_at"), rewardCreditedAt: instant("reward_credited_at"),
+  notes: text("notes"), realizedSavingMinor: bigint("realized_saving_minor", { mode: "bigint" }), currency: text("currency").notNull().default("CNY"), updatedAt: updatedAt(), createdAt: createdAt(),
 }, (t) => [
   foreignKey({ columns: [t.promotionId, t.programId], foreignColumns: [promotions.id, promotions.programId], name: "action_promotion_program_fk" }),
   foreignKey({ columns: [t.walletId, t.ownerId], foreignColumns: [wallets.id, wallets.ownerId], name: "action_wallet_owner_fk" }),
   foreignKey({ columns: [t.walletId, t.programId], foreignColumns: [wallets.id, wallets.programId], name: "action_wallet_program_fk" }),
+  foreignKey({ columns: [t.promotionVersionId, t.promotionId], foreignColumns: [promotionVersions.id, promotionVersions.promotionId], name: "action_promotion_version_fk" }),
+  foreignKey({ columns: [t.ruleVersionId, t.programId], foreignColumns: [ruleVersions.id, ruleVersions.programId], name: "action_rule_version_fk" }),
+  unique("action_owner_promotion_cycle").on(t.ownerId, t.promotionId, t.cycleKey),
   check("action_currency", sql`${t.currency} = 'CNY'`), check("realized_saving_valid", sql`${t.realizedSavingMinor} IS NULL OR (${t.status} = 'completed' AND ${t.realizedSavingMinor} >= 0)`),
-  index("action_owner_deadline").on(t.ownerId, t.claimDeadline),
+  check("action_reward_nonnegative", sql`${t.expectedRewardPoints} IS NULL OR ${t.expectedRewardPoints} >= 0`),
+  check("action_actual_reward_nonnegative", sql`${t.actualRewardPoints} IS NULL OR ${t.actualRewardPoints} >= 0`),
+  unique("action_id_owner").on(t.id, t.ownerId), index("action_owner_deadline").on(t.ownerId, t.claimDeadline),
 ]);
 
 export const auditLogs = pgTable("audit_logs", {
   id: id(), actorOwnerId: uuid("actor_owner_id").references(() => owners.id), actor: text("actor"), operation: text("operation").notNull(),
   entityType: text("entity_type").notNull(), entityId: uuid("entity_id").notNull(), occurredAt: createdAt(), changedFields: jsonb("changed_fields").$type<string[]>().notNull(),
 }, (t) => [check("audit_fields_array", sql`jsonb_typeof(${t.changedFields}) = 'array'`)]);
+
+export const pointTransactions = pgTable("point_transactions", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), walletId: uuid("wallet_id").notNull(), batchId: uuid("batch_id"),
+  kind: pointTransactionKind("kind").notNull(), points: bigint("points", { mode: "bigint" }).notNull(), idempotencyKey: text("idempotency_key").notNull(),
+  requestHash: text("request_hash").notNull(), allocations: jsonb("allocations").$type<Array<{ batchId: string; delta: string; remainingAfter: string }>>().notNull().default([]),
+  referenceType: text("reference_type"), referenceId: uuid("reference_id"), note: text("note"), createdAt: createdAt(),
+}, (t) => [
+  foreignKey({ columns: [t.walletId, t.ownerId], foreignColumns: [wallets.id, wallets.ownerId], name: "point_tx_wallet_owner_fk" }),
+  foreignKey({ columns: [t.batchId, t.walletId], foreignColumns: [pointBatches.id, pointBatches.walletId], name: "point_tx_batch_wallet_fk" }),
+  unique("point_tx_id_owner").on(t.id, t.ownerId), unique("point_tx_idempotency").on(t.ownerId, t.idempotencyKey), check("point_tx_direction", sql`(${t.kind} = 'credit' AND ${t.points} > 0) OR (${t.kind} IN ('debit', 'expire') AND ${t.points} < 0) OR (${t.kind} = 'adjustment' AND ${t.points} <> 0)`),
+]);
+
+export const actionTasks = pgTable("action_tasks", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), actionId: uuid("action_id"), pointBatchId: uuid("point_batch_id"),
+  draftKey: text("draft_key"),
+  title: text("title").notNull(), deadlineAt: instant("deadline_at"), deadlineSource: taskDeadlineSource("deadline_source").notNull().default("unconfirmed"),
+  status: taskStatus("status").notNull().default("todo"), priority: integer("priority").notNull().default(2), notes: text("notes"), completedAt: instant("completed_at"),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [
+  foreignKey({ columns: [t.actionId, t.ownerId], foreignColumns: [actions.id, actions.ownerId], name: "task_action_owner_fk" }),
+  foreignKey({ columns: [t.pointBatchId, t.ownerId], foreignColumns: [pointBatches.id, pointBatches.ownerId], name: "task_batch_owner_fk" }),
+  check("task_deadline_source", sql`${t.deadlineSource} = 'unconfirmed' OR ${t.deadlineAt} IS NOT NULL`), check("task_priority_range", sql`${t.priority} BETWEEN 1 AND 3`), unique("task_owner_draft").on(t.ownerId, t.draftKey), index("task_owner_deadline").on(t.ownerId, t.status, t.deadlineAt),
+]);
+
+export const savedScenarios = pgTable("saved_scenarios", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), name: text("name").notNull(), notes: text("notes"),
+  calculatorType: text("calculator_type").notNull(), inputSnapshot: jsonb("input_snapshot").$type<Record<string, unknown>>().notNull(),
+  quotedAt: instant("quoted_at"), quoteSource: text("quote_source"), pointValueMicros: bigint("point_value_micros", { mode: "bigint" }),
+  ruleVersionIds: jsonb("rule_version_ids").$type<string[]>().notNull().default([]), result: jsonb("result").$type<Record<string, unknown>>().notNull(),
+  ruleSnapshots: jsonb("rule_snapshots").$type<Record<string, unknown>[]>().notNull().default([]), membershipSnapshot: jsonb("membership_snapshot").$type<Record<string, unknown>>().notNull().default({}),
+  idempotencyKey: text("idempotency_key").notNull(), requestHash: text("request_hash").notNull(),
+  assumptions: jsonb("assumptions").$type<string[]>().notNull().default([]), unresolved: jsonb("unresolved").$type<string[]>().notNull().default([]),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [unique("scenario_owner_key").on(t.ownerId, t.idempotencyKey), check("scenario_type", sql`${t.calculatorType} IN ('rate-comparison', 'offer-comparison', 'activity-reward')`), index("scenario_owner_created").on(t.ownerId, t.createdAt)]);
+
+export const rewardRecords = pgTable("reward_records", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), walletId: uuid("wallet_id"), actionId: uuid("action_id"),
+  kind: rewardRecordKind("kind").notNull(), type: rewardRecordType("type").notNull(), points: bigint("points", { mode: "bigint" }),
+  cashMinor: bigint("cash_minor", { mode: "bigint" }), pointValueMicros: bigint("point_value_micros", { mode: "bigint" }), costMinor: bigint("cost_minor", { mode: "bigint" }),
+  foregoneValueMinor: bigint("foregone_value_minor", { mode: "bigint" }), transactionId: uuid("transaction_id"), requestHash: text("request_hash").notNull(),
+  source: text("source").notNull(), idempotencyKey: text("idempotency_key").notNull(), occurredAt: instant("occurred_at").notNull().defaultNow(), notes: text("notes"), createdAt: createdAt(),
+}, (t) => [
+  foreignKey({ columns: [t.walletId, t.ownerId], foreignColumns: [wallets.id, wallets.ownerId], name: "reward_wallet_owner_fk" }),
+  foreignKey({ columns: [t.actionId, t.ownerId], foreignColumns: [actions.id, actions.ownerId], name: "reward_action_owner_fk" }),
+  foreignKey({ columns: [t.transactionId, t.ownerId], foreignColumns: [pointTransactions.id, pointTransactions.ownerId], name: "reward_transaction_owner_fk" }),
+  uniqueIndex("reward_action_acquired_once").on(t.ownerId, t.actionId).where(sql`${t.kind} = 'acquired' AND ${t.type} = 'points'`),
+  unique("reward_idempotency").on(t.ownerId, t.idempotencyKey),
+  check("reward_value_present", sql`${t.points} IS NOT NULL OR ${t.cashMinor} IS NOT NULL`),
+  check("reward_nonnegative", sql`(${t.points} IS NULL OR ${t.points} >= 0) AND (${t.cashMinor} IS NULL OR ${t.cashMinor} >= 0) AND (${t.pointValueMicros} IS NULL OR ${t.pointValueMicros} >= 0) AND (${t.costMinor} IS NULL OR ${t.costMinor} >= 0) AND (${t.foregoneValueMinor} IS NULL OR ${t.foregoneValueMinor} >= 0)`),
+]);

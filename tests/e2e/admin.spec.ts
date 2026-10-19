@@ -6,7 +6,7 @@ test("未登录管理写入被拒绝", async ({ request }) => {
 });
 
 test("管理员可创建草稿、关联证据并发布活动", async ({ page }) => {
-  test.skip(!process.env.DATABASE_URL, "需要 PostgreSQL E2E 配置");
+  test.skip(!process.env.TEST_DATABASE_URL, "需要 PostgreSQL E2E 配置");
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.getByLabel("邮箱").fill("admin@test.travelwise.local");

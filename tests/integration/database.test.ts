@@ -197,8 +197,8 @@ if (!testUrl) {
         const f = await insertFixture(tx, "000030");
         const earned = 9007199254740993n;
         const saving = 9007199254740995n;
-        await tx`INSERT INTO point_batches (wallet_id, owner_id, source, earned_points, remaining_points, earned_at, expires_at)
-          VALUES (${f.wallet}, ${f.owner}, '测试奖励', ${earned.toString()}, ${(earned - 1n).toString()}, '2026-01-01T08:00:00+08:00', '2027-01-01T08:00:00+08:00')`;
+        await tx`INSERT INTO point_batches (wallet_id, owner_id, source, earned_points, remaining_points, earned_at, expires_at, expiry_status)
+          VALUES (${f.wallet}, ${f.owner}, '测试奖励', ${earned.toString()}, ${(earned - 1n).toString()}, '2026-01-01T08:00:00+08:00', '2027-01-01T08:00:00+08:00', 'known')`;
         await tx`INSERT INTO actions (owner_id, promotion_id, wallet_id, program_id, status, claim_deadline, realized_saving_minor)
           VALUES (${f.owner}, ${f.promotion}, ${f.wallet}, ${f.programA}, 'completed', '2026-02-01T16:00:00+08:00', ${saving.toString()})`;
         const batch = await tx`SELECT earned_points, remaining_points, earned_at, expires_at FROM point_batches WHERE wallet_id = ${f.wallet}`;

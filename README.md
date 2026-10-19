@@ -95,7 +95,7 @@ npm run db:seed
 npm run test:db
 ```
 
-`npm run test:e2e:db` 会启动 PostgreSQL 数据源的独立开发服务器并读取同一个 `DATABASE_URL`，覆盖发布内容、草稿隔离、筛选 URL、空状态和 375/390px 视口。没有 PostgreSQL 时，静态检查、单元测试和 DEMO 浏览器测试仍可运行；迁移执行与数据库集成测试必须记录为环境阻碍，不得把跳过或失败说成通过。
+`npm run test:e2e:db` 会先迁移并 Seed 独立的 `TEST_DATABASE_URL`，再启动连接该测试库的服务器；浏览器测试不向开发库写入。覆盖发布内容、草稿隔离、个人事务闭环、筛选 URL、空状态和 375/390px 视口。没有 PostgreSQL 时，静态检查、单元测试和 DEMO 浏览器测试仍可运行；迁移执行与数据库集成测试必须记录为环境阻碍，不得把跳过或失败说成通过。
 
 ## Phase 3 公开体验
 
@@ -111,11 +111,23 @@ npm run test:db
 - 房价比较使用整数分和微元积分估值：`净增量价值 = 额外积分 × 每积分估值 − 额外现金 − 其他成本`。积分未知、退改权益不同或报价时间不同会降低结论确定性。
 - 优惠比较支持最终报价模式和叠加模拟模式。叠加关系逐对检查；未知或有条件关系会阻止“已确认可用”结果，用户明确勾选后才进行假设模拟。
 - 活动回报以“不参加活动”为基准，只把用户输入的新增经济成本、参与费用和放弃权益计入成本；预期积分和待领取奖励不会被解释为已兑现现金收益。
-- `src/modules/decision` 是无 React、无数据库依赖的纯函数领域层，包含金额边界、报价、叠加、活动、资格和规则适用性判断。`Quote` 与 `ScenarioSnapshot` 是可复制/导出的无状态快照类型，Phase 4 不写入用户私人报价。
+- `src/modules/decision` 是无 React、无数据库依赖的纯函数领域层，包含金额边界、报价、叠加、活动、资格和规则适用性判断。`Quote` 与 `ScenarioSnapshot` 仍是无状态计算输入/输出；保存动作由 Phase 5 私人快照表完成，不改变原有计算路径。
 - 活动详情页只在有结构化奖励口径时提供“计算这项活动收益”跳转；官方核实且非 DEMO 的积分数量才会预填，其他情况只带活动引用。
+
+## Phase 5 个人权益与收益
+
+- `/me` 是受认证保护的个人工作台，复用 Auth.js 管理员身份作为 V1 Owner；没有公开注册、锦江账户登录或银行卡凭据存储。
+- 会员钱包保存计划、等级（允许未知）、积分有效期、等级到期、权益/联名卡持有状态、备注和人工核对日期。个人活动记录与公开 `promotions` 分离，支持收藏、计划参加、参与、领取、到账和完成等状态，并允许按周期重复参与。
+- 积分采用 `point_batches` 批次 + `point_transactions` 流水。到账、消费、到期和调整都保留记录；消费按到期优先顺序在 PostgreSQL 事务中锁定批次，幂等键和请求摘要防止重复扣减或把同一键用于另一笔请求。预计奖励只保存在个人活动的预计字段，不进入可用余额。
+- 活动确认奖励到账时，在同一事务中创建积分批次、流水、奖励记录并更新个人活动；`reward_records` 将预计、已获得和已兑现分开，积分机会成本和现金节省不会重复统计。
+- 三类计算器结果可保存原始输入、报价来源/时间、积分估值、规则版本快照、结果、假设和未确认事项；重复保存使用幂等键，只能修改名称和备注，重新计算后另存新快照。未登录请求在服务端统一返回 401，公开活动 DTO 不携带个人状态。
+- 会员条件核对读取当前保存的等级与联名卡状态，只核对 Owner 列出的已知条件，不代表官方账户或完整活动资格验证。
+- 站内待办支持官方确认、规则推算、人工设定和未确认截止时间；不会声称在网站关闭时发送外部通知。
+
+Phase 5 正式迁移为 `drizzle/0002_phase5_personal_rewards.sql` 至 `drizzle/0005_phase5_ledger_integrity.sql`。重复运行 `db:migrate`、`db:seed` 不覆盖私人数据。详细验收、收益口径和限制见 [docs/phase-5-report.md](./docs/phase-5-report.md)。
 
 ## 目录与文档
 
-`src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/modules/decision` 负责 Phase 4 计算与规则校验；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
+`src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/modules/decision` 负责 Phase 4 计算与规则校验；`src/modules/personal` 负责 Owner 会话、钱包、批次流水、活动参与、待办、私人方案和收益事务；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
 
 设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)，Phase 3 记录见 [docs/phase-3-report.md](./docs/phase-3-report.md)，Phase 4 记录见 [docs/phase-4-report.md](./docs/phase-4-report.md)。计算器截图见 [docs/screenshots](./docs/screenshots)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。

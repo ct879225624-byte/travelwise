@@ -16,10 +16,11 @@ app (公开页面)
 
 knowledge (公开攻略读取)
 admin (管理员内容写入、审计、版本)
-decision / personal (Phase 2 仍只保留职责说明)
+decision (无状态计算与规则校验)
+personal (Owner 钱包、流水、活动参与、待办、私人方案与收益)
 ```
 
-公开页面不导入 `db` 或 `personal`；`/admin` 页面只通过受保护的 admin service 读取和写入。ESLint 的受限导入规则和服务端 `server-only` 边界防止个人数据进入公开页面。
+公开页面不导入 `db` 或个人业务查询；活动页只读取认证布尔值以显示个人操作入口，不读取个人进度；`/admin` 页面只通过受保护的 admin service 读取和写入。ESLint 的受限导入规则和服务端 `server-only` 边界防止个人数据进入公开页面。
 
 Phase 3 的公开读取路径为：`app -> intelligence/knowledge service -> public query -> public DTO`。活动查询只允许 `publication_status = published`，并在服务端验证搜索参数；关键词同时匹配标题和摘要，查询使用 12 条分页限制。活动的生命周期由存储状态与当前时钟共同判断，截止时间优先于过期的编辑状态。攻略查询只允许已发布、非 DEMO 内容，并通过显式关联表展示规则、活动和证据。
 
@@ -33,12 +34,14 @@ Phase 3 的公开读取路径为：`app -> intelligence/knowledge service -> pub
 | PromotionVersion | `promotion_versions` | 每次后台保存的不可变 JSON 快照和修订原因 |
 | Guide | `guides`, `guide_categories` | 12 个 V1 研究目录、正文、标签、发布状态 |
 | Evidence | `evidence` + 关联表 | 来源 URL、发布者类别、摘要、采集/核实时间；真实证据必须有 URL |
-| Wallet | `wallets` | 预留 `owner_id + program_id` 租户隔离 |
-| 积分批次 | `point_batches` | 来源、获得数量、剩余数量、到期时间分开，使用 bigint |
-| Action | `actions` | 个人 `claim_deadline` 独立于活动结束时间；参与状态独立于活动状态 |
+| Owner / Wallet | `owners`, `wallets` | Auth.js 管理员邮箱映射为 V1 Owner；`owner_id + program_id` 保留未来隔离边界，钱包保存等级、有效期、权益和人工核对信息 |
+| 积分批次 / 流水 | `point_batches`, `point_transactions` | 来源、到账、剩余、到期和 signed 变动分开，使用 bigint；消费按到期优先顺序锁批次 |
+| Action / Task | `actions`, `action_tasks` | 个人周期参与与公共活动分开；任务保留截止日期来源，不因公共活动结束删除 |
+| 私人方案 | `saved_scenarios` | 保存三类计算器的输入、报价、估值、规则快照、结果、假设和未确认事项 |
+| 收益记录 | `reward_records` | `expected`、`acquired`、`realized` 分层；现金、积分、成本和放弃价值字段独立，幂等键防重复入账 |
 | AuditLog | `audit_logs` | 管理变更存操作、实体和安全字段名；不保存密码或会员账号详情 |
 
-`Quote` 和 `ScenarioSnapshot` 在 Phase 4 作为无状态领域快照类型实现，没有为私人报价建立数据库表。快照携带计算器类型、关键输入、规则版本 ID、积分估值、结果、假设和计算时间；未来需要个人历史时再增加受权限保护的持久化表。
+`Quote` 和 `ScenarioSnapshot` 仍在 Phase 4 作为无状态领域快照类型实现，计算器不会因为登录状态改变。Phase 5 的 `saved_scenarios` 只在用户明确保存时持久化快照，并保留当时的规则版本、输入和结果；重新计算通过新请求创建新快照，历史记录不会静默改写。
 
 ## 约束与真实性
 
@@ -48,10 +51,12 @@ Phase 3 的公开读取路径为：`app -> intelligence/knowledge service -> pub
 - 资格与叠加关系有 `unknown` 状态，公开 DTO 保留未知，不会默认有效。
 - `promotion.ends_at` 与个人 `actions.claim_deadline` 是两个字段，活动过期不能推导个人领取截止日。
 - 活动必须是 `published` 才能公开查询；`draft` 和 `archived` 只可由未来的管理服务访问。
+- `point_batches.expiry_status` 明确区分 `unknown`、`known` 和 `never`；`known` 必须有到期时间，`never` 必须没有到期时间。预计奖励不创建批次，直到 Owner 确认到账。
+- `point_transactions.points` 使用 signed bigint：到账为正，消费/到期为负，调整可正可负；数据库检查约束、Owner+幂等键唯一约束和事务行锁共同防止负余额及重复扣减。
 
 ## 权限边界
 
-Phase 2 使用 Auth.js Credentials Provider。管理员邮箱和 bcrypt 密码哈希只来自环境变量，JWT 会话默认 8 小时，登录入口由 Auth.js 处理 CSRF。`requireAdmin` 在页面和 Server Action 内执行，API 写入口还要求 same-origin 或 `Sec-Fetch-Site: same-origin`。`owners` 仍只是未来个人租户隔离预留，不能替代管理员认证。关键发布、撤回、归档、规则修订、证据写入和攻略修改写入 `audit_logs`。
+Phase 2 使用 Auth.js Credentials Provider。管理员邮箱和 bcrypt 密码哈希只来自环境变量，JWT 会话默认 8 小时，登录入口由 Auth.js 处理 CSRF。`requireAdmin` 在页面和 Server Action 内执行，API 写入口还要求 same-origin 或 `Sec-Fetch-Site: same-origin`。Phase 5 的 `requireOwner` 复用同一认证会话，把管理员邮箱映射到 `owners.auth_subject`；所有个人 API 在读取或解析输入前执行服务端 Owner 校验，写入口同时检查 CSRF。公开活动查询不连接 `owners`、`actions` 或其他私人表，私人方案不会进入 SEO 元数据。关键发布、撤回、归档、规则修订、证据写入和攻略修改写入 `audit_logs`。
 
 ## 数据源
 
@@ -71,9 +76,13 @@ Windows 本地验收使用 PostgreSQL 17 服务 `postgresql-x64-17`，只监听 
 
 活动详情同时展示生命周期、可信度和资格/叠加关系。`official_verified` 只代表来源已核实，不代表活动仍在进行，也不代表用户一定符合资格。公开活动详情可以出现“官方已核实 + 已结束”。来源证据和版本历史只投影公开的标签、摘录和时间；管理员、审计操作者、修订原因和 JSON 快照不会返回。
 
-## 后续阶段建议
+## Phase 5 事务边界
 
-Phase 5 再处理完整钱包、自动报名、爬虫和个人账户历史。Phase 4 只处理无状态计算、规则适用性和可解释结果。
+积分到账在一个数据库事务内创建批次和正向流水；所有积分写入口先 `SELECT owners ... FOR UPDATE` 锁定当前 Owner，再校验 Owner+幂等键与规范化请求的 SHA-256 摘要；消费通过 `SELECT ... FOR UPDATE` 按到期时间锁定有效批次并逐批扣减，记录每批 delta 与 remainingAfter，余额不足时整笔回滚。单一 Owner 采用串行写入是 V1 的明确取舍，不引入复杂账务系统。活动奖励到账额外锁定个人 `actions` 行，更新活动、批次、流水和 `reward_records`；重复请求返回原记录。活动收藏只写个人 `actions`，待办仅在 Owner 显式确认草稿后写入 `action_tasks`，不会修改公共活动。迁移和 Seed 使用 Drizzle 历史及固定业务键，重复执行不覆盖私人数据。
+
+## 已知边界
+
+V1 只有一个真实 Owner，身份仍是管理员邮箱映射；没有锦江官方账户同步、自动报名/领奖、银行流水、外部消息推送或多用户注册。积分到期和奖励到账依赖 Owner 的人工证据；综合收益只对已记录的现金金额和积分字段统计，没有可比较现金基准的兑换不会被凭空算成节省。
 # Phase 4 决策计算层
 
 Phase 4 延续模块化单体，不把公式放入 React 页面，也不让客户端传入的规则 ID直接决定计算参数。`src/modules/decision` 只依赖 Zod 和 TypeScript 类型：
@@ -84,6 +93,17 @@ Phase 4 延续模块化单体，不把公式放入 React 页面，也不让客�
 - `activity.ts` 计算满额、分档、固定积分和百分比现金返还，区分计划消费、额外消费、参与费用、放弃权益和奖励到账状态；`calculateTransactionPoints` 按单笔取整。
 - `qualification.ts` 返回“符合已知条件 / 不符合已知条件 / 信息不足”；`rules.ts` 检查发布时间、官方核实状态、有效期、证据和手动参数冲突；`service.ts` 只从非 DEMO 数据中读取规则，并在服务端再次检查这些条件。
 
-Quote 和 Scenario 目前是无状态领域快照类型。它们可复制、导出并携带规则版本 ID、估值假设和计算时间，但不会把私人报价自动写入数据库，也没有个人账户历史账本。现有 `rule_versions`、`promotions`、`evidence` 和版本审计表已经满足追溯要求，因此 Phase 4 不新增迁移。
+Quote 和 Scenario 目前是无状态领域快照类型。它们可复制、导出并携带规则版本 ID、估值假设和计算时间，但不会把私人报价自动写入数据库，Phase 4 本身没有个人账户历史账本；Phase 5 由独立的认证保存入口持久化。现有 `rule_versions`、`promotions`、`evidence` 和版本审计表已经满足追溯要求，因此 Phase 4 不新增迁移。
 
 UI 使用 `/calculate` 计算中心以及三个专用路径；活动详情只在奖励口径足够可靠时预填积分，其余输入由用户确认。所有结果区域同时展示现金、积分、估算价值、未知项和公式。
+
+
+## Phase 5 余额与收益核对
+
+余额来自尚未过期批次的剩余积分；已知到期时即不可兑换，Owner 确认到期操作补记负向流水。未知到期日和有依据永不过期分别存储，不推断统一有效期。未来 30 天到期提示不截断批次数量。批次全部剩余量与所有 signed 流水合计核对，未登记过期金额单独披露。迁移为旧批次的剩余余额建立期初流水，保留其原 earned_points。
+
+已获得积分（累计正向 credit）、当前可用资产、预计奖励、兑换消耗与到期损失分别展示；手动调整保留独立 adjustment 流水。兑现现金只合计 Owner 有比较基准并注明依据的金额，不把积分获得估值重复加入。综合经济价值（微元）＝（兑现现金分 − 额外成本分 − 放弃权益分）×10000 − 消耗积分×每分估值微元；缺现金基准或积分估值时不输出完整合计。
+
+私人方案只允许更新名称和备注，输入、计算结果、会员快照、规则与证据快照不可由编辑 API 覆写。重算恢复原始输入，读取当前公开关联依据，再保存为新记录。会员条件核对使用当前 Wallet；历史快照与操作流水保持原值。个人 API 设置 private/no-store 和 noindex，未登录在解析输入前拒绝，跨来源写入返回 403；错误响应不返回数据库 SQL 或个人参数。
+
+备份、恢复、异常处理及验收证据见 [Phase 5 报告](./phase-5-report.md)。

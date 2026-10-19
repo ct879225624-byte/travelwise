@@ -13,3 +13,13 @@
 - 已交付：三类无状态计算器、规则适用性与资格解释、优惠叠加校验、活动详情跳转、桌面/移动截图和验收报告。
 - 已确认：复用现有 Rule/RuleVersion/Promotion/Evidence；不新增用户报价持久化表，Quote/Scenario 使用可序列化领域快照。
 - Gate：`TRAVELWISE_PHASE_4_GATE=PASS`。未进入 Phase 5。
+
+## Phase 5 完成（验收 2026-10-19，交付 2026-10-20）
+
+- 基线：`e0165d9`。交付会员权益、积分批次/流水、按周期活动计划、确认后生成待办、三计算器私人快照与收益双视图。
+- 正式迁移 0002–0005；复用原认证和 Wallet/PointBatch/Action/AuditLog，未新增依赖。Owner 行锁、事务、幂等摘要和复合外键保证余额及奖励一致性。
+- 验证：check（17 单元）PASS；PostgreSQL 21/21 PASS；数据库 E2E 50/50 PASS，另 2 项活动关联规则证据定向 PASS；DEMO E2E 26 PASS/24 数据库专属 SKIP；build PASS。
+- 迁移两次、Seed 两次与私人行摘要核对 PASS；从带余额/重复活动的 Phase 1 数据完整升级 PASS。
+- 迁移前 SQL 与迁移后整库 archive 在 `D:/Codex/work`，未入 Git；archive 表数据清单已核验，未执行覆盖性恢复。
+- 截图与最终口径见 `docs/phase-5-report.md`，包含 375/390px。数据和资格仍需人工核实；站内提示不会在关站时推送。
+- Gate：`TRAVELWISE_PHASE_5_GATE=PASS`。仅本地提交；没有 push、部署或 Phase 6 工作。

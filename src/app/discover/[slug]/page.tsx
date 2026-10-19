@@ -6,6 +6,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { getPromotion } from "@/modules/intelligence/service";
 import { formatInstant } from "@/shared/time";
 import type { Metadata } from "next";
+import { auth } from "@/auth";
+import { PromotionPlanControls } from "./promotion-plan-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,7 @@ const dateLabels = { enrollmentStartsAt: "报名开始", enrollmentEndsAt: "报�
 
 export default async function PromotionDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params; const promotion = await getPromotion(slug); if (!promotion) notFound();
+  const session = await auth(); const authenticated = Boolean(session?.user?.email);
   const range = `${promotion.startsAt ? formatInstant(promotion.startsAt, promotion.timeZone) : "未知"} — ${promotion.endsAt ? formatInstant(promotion.endsAt, promotion.timeZone) : "未知"}`;
   return <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14 lg:px-8"><Link href="/discover" className="focus-ring inline-flex items-center gap-2 rounded-lg text-sm font-bold text-brand hover:text-brand-deep"><ArrowLeft size={16} />返回发现</Link>
     <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"><main className="rounded-[2rem] border border-line bg-surface p-6 shadow-sm sm:p-10" data-testid="promotion-detail">
@@ -28,6 +31,14 @@ export default async function PromotionDetailPage({ params }: { params: Promise<
       <div className="mt-8 grid gap-4 border-y border-line py-5 sm:grid-cols-3"><Info icon={<CalendarClock size={17} />} label="活动有效期" value={`${range}（${promotion.timeZone}）`} /><Info icon={<HelpCircle size={17} />} label="适用资格" value={qualificationLabel[promotion.qualification]} /><Info icon={<Layers3 size={17} />} label="叠加关系" value={stackingLabel[promotion.stacking]} /></div>
       {promotion.rewardAmount || promotion.rewardType ? <section className="mt-8 rounded-2xl border border-brand/15 bg-surface-soft p-5"><p className="text-xs font-bold text-brand">奖励或优惠摘要</p><p className="mt-2 text-2xl font-black text-brand-deep">{promotion.rewardAmount ? `${promotion.rewardAmount} ${promotion.rewardUnit ?? promotion.pointsName}` : promotion.rewardType}</p><p className="mt-2 text-xs leading-5 text-muted">页面只展示来源中记录的奖励口径，不把奖励金额解释为你的实际节省金额。</p></section> : null}
       {promotion.rewardAmount || promotion.rewardType ? <Link href={`/calculate/rewards?promotion=${encodeURIComponent(promotion.slug)}${promotion.verificationStatus === "official_verified" && !promotion.isDemo && promotion.rewardUnit?.includes("积分") && promotion.rewardAmount ? `&reward=${encodeURIComponent(promotion.rewardAmount)}` : ""}`} className="focus-ring mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-deep">计算这项活动收益<ArrowLeft size={16} className="rotate-180" /></Link> : null}
+      <PromotionPlanControls promotionId={promotion.id} authenticated={authenticated} taskDrafts={[
+        ...(promotion.dates.enrollmentEndsAt ? [{ key: "enroll", title: "报名参加活动", deadlineAt: promotion.dates.enrollmentEndsAt }] : []),
+        ...(promotion.dates.bookingEndsAt ? [{ key: "book", title: "完成符合条件的预订", deadlineAt: promotion.dates.bookingEndsAt }] : []),
+        ...(promotion.dates.stayEndsAt ? [{ key: "stay", title: "完成符合条件的消费或住宿", deadlineAt: promotion.dates.stayEndsAt }] : []),
+        { key: "qualify", title: "核实活动达标情况", deadlineAt: null },
+        ...(promotion.dates.claimEndsAt ? [{ key: "claim", title: "领取活动奖励", deadlineAt: promotion.dates.claimEndsAt }] : []),
+        { key: "credit", title: "检查奖励积分实际到账", deadlineAt: null },
+      ]} />
       <Section title="参与条件" icon={<ShieldCheck size={19} />}><InfoList label="会员资格" items={promotion.eligibility} /><InfoList label="适用品牌" items={promotion.brands} /><InfoList label="适用地区" items={promotion.regions} /><InfoList label="预订渠道" items={promotion.channels} /><p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">资格状态：{qualificationLabel[promotion.qualification]}。活动已核实也不代表每位用户都符合资格。</p></Section>
       <Section title="关键时间" icon={<CalendarClock size={19} />}><div className="grid gap-3 sm:grid-cols-2">{Object.entries(promotion.dates).filter(([, value]) => value).map(([key, value]) => <div key={key} className="rounded-2xl border border-line p-4"><p className="text-xs font-semibold text-muted">{dateLabels[key as keyof typeof dateLabels]}</p><p className="mt-1 text-sm font-bold leading-6 text-brand-deep">{formatInstant(value!, promotion.timeZone)}</p><p className="mt-1 text-[11px] text-muted">{promotion.timeZone}</p></div>)}{!Object.values(promotion.dates).some(Boolean) && <p className="text-sm text-muted">暂无分阶段时间信息，请以来源证据为准。</p>}</div></Section>
       {promotion.steps.length > 0 && <Section title="操作步骤" icon={<Check size={19} />}><ol className="space-y-3">{promotion.steps.map((step, index) => <li key={`${promotion.id}-step-${index}`} className="flex gap-3 rounded-2xl bg-surface-soft px-4 py-3 text-sm leading-6 text-brand-deep"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-black text-white">{index + 1}</span><span>{step}</span></li>)}</ol></Section>}

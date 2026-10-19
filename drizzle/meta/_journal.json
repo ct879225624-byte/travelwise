@@ -15,6 +15,34 @@
       "when": 1791629505582,
       "tag": "0001_parallel_gamora",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791727118463,
+      "tag": "0002_phase5_personal_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791732264141,
+      "tag": "0003_phase5_expiry_status_constraint",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791782234345,
+      "tag": "0004_phase5_reward_idempotency_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792408969559,
+      "tag": "0005_phase5_ledger_integrity",
+      "breakpoints": true
     }
   ]
 }
