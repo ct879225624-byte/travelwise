@@ -23,3 +23,4 @@
 - 迁移前 SQL 与迁移后整库 archive 在 `D:/Codex/work`，未入 Git；archive 表数据清单已核验，未执行覆盖性恢复。
 - 截图与最终口径见 `docs/phase-5-report.md`，包含 375/390px。数据和资格仍需人工核实；站内提示不会在关站时推送。
 - Gate：`TRAVELWISE_PHASE_5_GATE=PASS`。仅本地提交；没有 push、部署或 Phase 6 工作。
+- 实现提交：`900333c008e8448aea9e01b1069fb73c714c0715`；提交后工作区干净。验收封存提交仅补本文和 Phase 5 报告的提交记录。

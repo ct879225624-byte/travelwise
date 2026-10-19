@@ -122,6 +122,10 @@ Phase 4 DEC-01—DEC-17 由原单元与 E2E 保留验证；DEC-18 对 rates/offe
 
 ## Git 与范围停止点
 
-实现提交信息：`feat: complete TravelWise phase 5 personal rewards management`。提交 SHA 和最终工作区状态在交付时记录。仅本地提交，不 push、不部署；交付后停止于 Phase 5。
+实现提交：`900333c008e8448aea9e01b1069fb73c714c0715`。
+
+提交信息：`feat: complete TravelWise phase 5 personal rewards management`。
+
+该实现提交后 `git status --short` 为空，工作区干净。随后验收封存提交仅补录本报告与恢复点的提交信息，不改应用、数据库或测试。最终 HEAD 在交付回复中列出。仅本地提交，不 push、不部署；停止于 Phase 5。
 
 `TRAVELWISE_PHASE_5_GATE=PASS`
