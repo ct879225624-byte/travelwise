@@ -1,3 +1,10 @@
+# TravelWise Phase 6B-0 预检完成（2026-10-20，等待 Owner 只读 SSH 授权）
+
+- 冻结 HEAD：`15f29c2dcfccad6a69735074ee84676b1f55cfd0`，工作区在预检前 clean；本轮只新增预检文档，未改代码、未 push、未部署。
+- 目标东京 VPS 未提供只读 SSH 条件，未尝试连接；VPS 容量和 Blue Room 隔离均为 `UNVERIFIED`。预检 Gate 为 `BLOCKED`，不是软件测试失败。
+- 本地结论：`PRIVATE_BETA_READINESS=YES`（Owner-only、人工维护、无 DEMO）；`PUBLIC_LAUNCH_READINESS=NO`（内容有限且主机/TLS/备份未实测）；`PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。
+- 详细方案：`docs/operations/phase-6b-preflight.md`。取得只读 SSH 授权后，先完成资源、端口、服务、备份和 Blue Room 摘要，再等待单独部署授权。
+
 # TravelWise Phase 6A 完成（验收 2026-10-20，待 Owner Release Review）
 
 - 分支：`codex/phase6a-release-readiness`；本地审计、隔离恢复、必要修复、文档与 Git 提交已完成；未部署、未 push、未访问其他项目。
