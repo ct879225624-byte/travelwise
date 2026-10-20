@@ -1,0 +1,126 @@
+{
+  "executedAt": "2026-10-20T07:14:19.989Z",
+  "timezone": "Asia/Hong_Kong",
+  "serverVersion": "17.11",
+  "pgDumpVersion": "pg_dump (PostgreSQL) 17.11",
+  "sourceDatabase": "travelwise_phase6a_browser_test",
+  "restoredDatabase": "travelwise_phase6a_restore_test",
+  "archive": "D:/Codex/work/travelwise-phase6a-20261020-v2/phase6a-acceptance.dump",
+  "archiveSha256": "172f9272f1cb6dd22339b7ba52ff9f5bce1abc8545718f6bcc39de616e99d57e",
+  "elapsedMs": 763,
+  "tableCount": 24,
+  "tables": {
+    "drizzle.__drizzle_migrations": {
+      "count": 7,
+      "digest": "5bf73acb3c1db92c09d33c83b1a82fe1"
+    },
+    "public.action_tasks": {
+      "count": 6,
+      "digest": "528108f993d26d0811029f77770eff13"
+    },
+    "public.actions": {
+      "count": 12,
+      "digest": "3fd287ef9f43cb0d6ff4604bb55cc144"
+    },
+    "public.audit_logs": {
+      "count": 328,
+      "digest": "3bee1489c1a5ecdb900c1206dec583f6"
+    },
+    "public.evidence": {
+      "count": 33,
+      "digest": "ed77a7b3a394aa78a917852437515b49"
+    },
+    "public.guide_categories": {
+      "count": 12,
+      "digest": "8bc6223a429fe45d6ee0bead25e2e3d6"
+    },
+    "public.guide_evidence": {
+      "count": 1,
+      "digest": "b4856537cd60ebe3029fea74d48b5085"
+    },
+    "public.guide_promotions": {
+      "count": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "public.guide_rule_versions": {
+      "count": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "public.guide_versions": {
+      "count": 24,
+      "digest": "f7c8c06d1927db5162c7166beac27c70"
+    },
+    "public.guides": {
+      "count": 14,
+      "digest": "42653643259ab8d67bc3611dc1b9935f"
+    },
+    "public.owners": {
+      "count": 1,
+      "digest": "70c15db51cf7814ab5734b29186eb7fe"
+    },
+    "public.point_batches": {
+      "count": 24,
+      "digest": "9785982e6bad69c84e9e29fb988cb1b1"
+    },
+    "public.point_transactions": {
+      "count": 36,
+      "digest": "41cc1efdcb930e15dfc5157639eec920"
+    },
+    "public.programs": {
+      "count": 1,
+      "digest": "6bfa0ed1137e7705d42dbecc617a7e0c"
+    },
+    "public.promotion_evidence": {
+      "count": 19,
+      "digest": "71c5e5c53c6470a901632f26e2d45552"
+    },
+    "public.promotion_rules": {
+      "count": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "public.promotion_versions": {
+      "count": 32,
+      "digest": "7fc33a41b1a9bb2b7a35bced77027aba"
+    },
+    "public.promotions": {
+      "count": 22,
+      "digest": "c6947b45b81d62640d78dace050d36d2"
+    },
+    "public.reward_records": {
+      "count": 12,
+      "digest": "1e677a32c78776dffd1c7611227d1e76"
+    },
+    "public.rule_versions": {
+      "count": 28,
+      "digest": "47a0aa184c6167a5082d2630f0276750"
+    },
+    "public.rules": {
+      "count": 16,
+      "digest": "c577cee4bc18ec5446f122dc701b2b9c"
+    },
+    "public.saved_scenarios": {
+      "count": 42,
+      "digest": "de80388c4240fae5e2c7c1c4f196b36d"
+    },
+    "public.wallets": {
+      "count": 1,
+      "digest": "4a1d52f9a5f1d4aef3da282b735f1b43"
+    }
+  },
+  "dataFingerprintsEqual": true,
+  "pointLedgerBalanced": true,
+  "transactionAllocationsBalanced": true,
+  "historyReferencesValid": true,
+  "constraintsValidated": true,
+  "applicationReadVerified": true,
+  "applicationMode": "NODE_ENV=production; isolated loopback HTTP standalone, not production deployment",
+  "applicationReadCounts": {
+    "batches": 24,
+    "transactions": 36,
+    "scenarios": 42,
+    "rewards": 12,
+    "actions": 12,
+    "tasks": 6
+  },
+  "realDatabaseOutageRecovered": true
+}

@@ -43,6 +43,13 @@
       "when": 1792408969559,
       "tag": "0005_phase5_ledger_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792427375577,
+      "tag": "0006_phase6a_evidence_observations",
+      "breakpoints": true
     }
   ]
 }

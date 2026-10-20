@@ -3,9 +3,10 @@ import type { Discount, OfferComparison, OfferQuote, StackingRelation, StackingS
 
 function quoteCost(quote: OfferQuote, pointValueMicros: bigint): bigint | null {
   if (quote.eligibility === "information-insufficient" || quote.eligibility === "rule-pending-verification") return null;
-  if (quote.cashMinor < 0n || quote.pointsSpent < 0n || quote.pointsEarned !== null && quote.pointsEarned < 0n) throw new Error("报价金额和积分必须为非负数");
+  if (quote.pointsEarned === null) return null;
+  if (quote.cashMinor < 0n || quote.pointsSpent < 0n || quote.pointsEarned < 0n) throw new Error("报价金额和积分必须为非负数");
   if (quote.taxesMinor !== undefined) assertNonNegative("税费", quote.taxesMinor);
-  const earned = quote.pointsEarned ?? 0n;
+  const earned = quote.pointsEarned;
   const extra = (quote.extraCostMinor ?? 0n) + (quote.foregoneValueMinor ?? 0n);
   assertNonNegative("积分估值", pointValueMicros);
   return moneyToMicros(quote.cashMinor + extra) + pointsValue(quote.pointsSpent - earned, pointValueMicros);
@@ -19,6 +20,7 @@ export function compareOfferQuotes(input: { quotes: OfferQuote[]; pointValueMicr
   if (input.quotes.some((quote) => quote.cancellation !== first.cancellation || quote.breakfast !== first.breakfast || quote.benefits !== first.benefits)) reasons.push("不同报价的退改或权益不完全相同");
   if (input.quotes.some((quote) => quote.taxesMinor !== first.taxesMinor)) reasons.push("不同报价税费不同，现金差额应结合税费口径阅读");
   if (input.quotes.some((quote) => quote.eligibility !== "meets-known-conditions")) reasons.push("至少一个报价资格不是已知符合");
+  if (input.quotes.some((quote) => quote.pointsEarned === null)) reasons.push("至少一个报价的预计返分未知，无法确认综合成本");
   const usable = costs.filter((quote): quote is typeof quote & { economicCostMicros: bigint } => quote.economicCostMicros !== null);
   const sorted = [...usable].sort((a, b) => a.economicCostMicros < b.economicCostMicros ? -1 : a.economicCostMicros > b.economicCostMicros ? 1 : 0);
   const status = reasons.length ? "needs-review" : usable.length !== costs.length ? "incomplete" : "determinate";
@@ -56,7 +58,7 @@ export function simulateStacking(input: { originalCashMinor: bigint; discounts: 
   assertNonNegative("原始房价", input.originalCashMinor);
   const byId = new Map(input.discounts.map((discount) => [discount.id, discount]));
   const ordered = input.order.map((id) => byId.get(id));
-  if (ordered.some((discount) => !discount) || ordered.length !== input.discounts.length) throw new Error("优惠顺序必须包含每个优惠且不能包含未知优惠");
+  if (byId.size !== input.discounts.length || new Set(input.order).size !== input.order.length || ordered.some((discount) => !discount) || ordered.length !== input.discounts.length) throw new Error("优惠 ID 和顺序必须唯一，且顺序必须包含每个优惠且不能包含未知优惠");
   const warnings: string[] = [];
   let blocked = false;
   for (let i = 0; i < input.order.length; i += 1) for (let j = i + 1; j < input.order.length; j += 1) {

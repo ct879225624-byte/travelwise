@@ -116,10 +116,12 @@ if (!testUrl) {
       const before = await client`SELECT count(*)::int AS count FROM promotions WHERE is_demo = true`;
       await insertDemo(db);
       const afterFirst = await client`SELECT count(*)::int AS count FROM promotions WHERE is_demo = true`;
+      const auditAfterFirst = await client`SELECT count(*)::int AS count FROM audit_logs`;
       await insertDemo(db);
       const afterSecond = await client`SELECT count(*)::int AS count FROM promotions WHERE is_demo = true`;
       expect(Number(afterFirst[0].count)).toBeGreaterThanOrEqual(Number(before[0].count));
       expect(Number(afterSecond[0].count)).toBe(Number(afterFirst[0].count));
+      expect(await client`SELECT count(*)::int AS count FROM audit_logs`).toEqual(auditAfterFirst);
       const demo = await client`SELECT title, is_demo FROM promotions WHERE slug = 'demo-jinjiang-points-stay'`;
       expect(demo).toHaveLength(1);
       expect(demo[0].is_demo).toBe(true);

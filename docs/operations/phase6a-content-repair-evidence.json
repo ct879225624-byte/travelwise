@@ -1,0 +1,77 @@
+{
+  "executedAt": "2026-10-20T06:49:05.046Z",
+  "database": "travelwise_phase6a_seed",
+  "port": 5546,
+  "productionTouched": false,
+  "developmentTouched": false,
+  "firstRun": {
+    "contentRepair": "PASS",
+    "database": "travelwise_phase6a_seed",
+    "alreadyApplied": false,
+    "ruleVersion": 2,
+    "archivedTestPromotions": 2,
+    "reviewedTestEvidence": 2
+  },
+  "secondRun": {
+    "contentRepair": "PASS",
+    "database": "travelwise_phase6a_seed",
+    "alreadyApplied": true,
+    "archivedTestPromotions": 0,
+    "reviewedTestEvidence": 0
+  },
+  "privateRecordsUnchanged": true,
+  "privateTables": {
+    "owners": {
+      "n": 1,
+      "digest": "9b9a06d2cf33444a7120223bc3184c2f"
+    },
+    "wallets": {
+      "n": 1,
+      "digest": "430f6434fd1fcc1da7653a67d95e1252"
+    },
+    "point_batches": {
+      "n": 1,
+      "digest": "8da8d8b4aef1e775f35ba1ae70c5d359"
+    },
+    "point_transactions": {
+      "n": 2,
+      "digest": "de0ccb685d8ea93c38f3b4f3b53afa65"
+    },
+    "actions": {
+      "n": 1,
+      "digest": "a7424cce95ab8035ff7774a7c7ecde3e"
+    },
+    "action_tasks": {
+      "n": 1,
+      "digest": "3d2ba8fe95211d534639797e0fc468f6"
+    },
+    "saved_scenarios": {
+      "n": 1,
+      "digest": "9016b8fcb2e18978fa57ddfca1a21bc9"
+    },
+    "reward_records": {
+      "n": 2,
+      "digest": "b1ac78884013da025093db939a3b24e4"
+    },
+    "private_audit": {
+      "n": 1,
+      "digest": "07513cf09a2d341f63007443f1ae9dd1"
+    }
+  },
+  "historicalRulesPreserved": true,
+  "historicalPromotionVersionsPreserved": true,
+  "originalEvidencePreserved": true,
+  "canonicalSourceUrlsRetained": true,
+  "newVerifiedObservations": 2,
+  "wrongGuideAssociationRemoved": true,
+  "exactFixtureArchiveVerified": true,
+  "similarCandidateUntouched": true,
+  "allPublicFingerprintsUnchangedOnRerun": true,
+  "pointBalance": "80",
+  "pointLedger": "80",
+  "ownerRevisionGuardVerified": true,
+  "guardVerificationAt": "2026-10-20T06:50:50.173Z",
+  "completedMarkerRerunNoWrites": true,
+  "migrationAndSeedRerunTwicePreservesAllTables": true,
+  "seedRerunVerifiedAt": "2026-10-20T06:59:22.352Z"
+}

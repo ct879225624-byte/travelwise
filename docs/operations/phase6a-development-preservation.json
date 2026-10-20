@@ -1,0 +1,45 @@
+{
+  "executedAt": "2026-10-20T06:52:41.426Z",
+  "database": "travelwise_dev",
+  "backup": "D:/Codex/work/travelwise-phase6a-20261020-v2/development-pre-content-repair.dump",
+  "backupSha256": "6a6a76437c4ce46f217a07be452841c66bcc940d3f45d38e4b684cdb59a3dcf9",
+  "privateRecordsUnchanged": true,
+  "tables": {
+    "owners": {
+      "n": 1,
+      "digest": "2a299d6993fc9e49499d7adc83319f5f"
+    },
+    "wallets": {
+      "n": 1,
+      "digest": "1f5bf76c1309d1ee1468be1a4d523d08"
+    },
+    "point_batches": {
+      "n": 3,
+      "digest": "322c8652048ddeb257f8ac46ecc89858"
+    },
+    "point_transactions": {
+      "n": 6,
+      "digest": "e7f798327cded79b23adc65e6881cb47"
+    },
+    "actions": {
+      "n": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "action_tasks": {
+      "n": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "saved_scenarios": {
+      "n": 3,
+      "digest": "93670bb6516cf0693173b3b087e230e7"
+    },
+    "reward_records": {
+      "n": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "private_audit": {
+      "n": 0,
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+  }
+}

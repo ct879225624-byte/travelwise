@@ -61,7 +61,10 @@ docker compose --profile test up -d db-test
 后台地址为 `/admin`，只有一个通过环境变量配置的管理员账户，没有公开注册。先生成密码哈希，再把结果写入被 Git 忽略的 `.env`：
 
 ```powershell
-npm run admin:hash -- "至少 12 位的管理员密码"
+# PowerShell 7：隐藏输入，避免明文密码进入命令历史或进程参数
+$adminPassword = Read-Host "管理员密码（至少12位，最多72 UTF-8字节）" -MaskInput
+$adminPassword | npm run admin:hash -- --stdin
+Remove-Variable adminPassword
 ```
 
 配置 `AUTH_SECRET`、`ADMIN_EMAIL` 和 `ADMIN_PASSWORD_HASH` 后重启开发服务器。Auth.js 负责带 CSRF 保护的登录和加密 JWT 会话；每个页面、Server Action 和 API 写入口都会再次检查管理员邮箱。不要把明文密码、哈希或 `AUTH_SECRET` 写进 README、日志或 Git。

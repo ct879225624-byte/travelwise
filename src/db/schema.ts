@@ -91,7 +91,7 @@ export const evidence = pgTable("evidence", {
   verificationStatus: verificationStatus("verification_status").notNull().default("unverified"), excerpt: text("excerpt").notNull(),
   scope: text("scope"), isDemo: boolean("is_demo").notNull().default(false), createdAt: createdAt(), updatedAt: updatedAt(),
 }, (t) => [
-  unique("evidence_source_url").on(t.sourceUrl), check("evidence_url_scheme", sql`${t.sourceUrl} IS NULL OR ${t.sourceUrl} ~ '^https?://'`),
+  check("evidence_url_scheme", sql`${t.sourceUrl} IS NULL OR ${t.sourceUrl} ~ '^https?://'`),
   check("evidence_real_source", sql`${t.isDemo} OR ${t.sourceUrl} IS NOT NULL`), check("evidence_verified_time", sql`${t.verifiedAt} IS NULL OR ${t.verifiedAt} >= ${t.capturedAt}`),
   index("evidence_version").on(t.ruleVersionId),
 ]);

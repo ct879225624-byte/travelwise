@@ -10,6 +10,8 @@ function validateQuote(quote: Quote) {
 
 function comparabilityReasons(a: Quote, b: Quote): string[] {
   const reasons: string[] = [];
+  if ([a, b].some((quote) => [quote.hotel, quote.room, quote.source, quote.cancellation, quote.breakfast, quote.benefits].some((value) => !value.trim() || ["待核实", "待确认", "未知", "unknown"].includes(value.trim().toLowerCase())))) reasons.push("至少一个报价的酒店、房型、来源或重要权益尚未确认");
+  if ([a, b].some((quote) => Number.isNaN(Date.parse(quote.checkIn)) || Number.isNaN(Date.parse(quote.checkOut)) || Number.isNaN(Date.parse(quote.quotedAt)) || Date.parse(quote.checkOut) <= Date.parse(quote.checkIn))) reasons.push("至少一个报价缺少有效的入住、退房或查询时间，或退房不晚于入住");
   if (a.hotel !== b.hotel) reasons.push("酒店不同");
   if (a.room !== b.room) reasons.push("房型不同");
   if (a.checkIn !== b.checkIn || a.checkOut !== b.checkOut) reasons.push("入住日期不同");
@@ -26,6 +28,7 @@ export function compareRateQuotes(input: { standard: Quote; bonus: Quote; pointV
   validateQuote(input.bonus);
   assertNonNegative("积分估值", input.pointValueMicros);
   const reasons = comparabilityReasons(input.standard, input.bonus);
+  if (!input.standard.taxesIncluded || !input.bonus.taxesIncluded) reasons.push("至少一个报价未确认含必要税费");
   const extraCashMinor = input.bonus.cashMinor - input.standard.cashMinor;
   const extraPoints = input.standard.pointsEarned === null || input.bonus.pointsEarned === null ? null : input.bonus.pointsEarned - input.standard.pointsEarned;
   const extraCostMinor = (input.bonus.otherCostMinor ?? 0n) - (input.standard.otherCostMinor ?? 0n) + (input.bonus.foregoneValueMinor ?? 0n) - (input.standard.foregoneValueMinor ?? 0n);
@@ -37,7 +40,6 @@ export function compareRateQuotes(input: { standard: Quote; bonus: Quote; pointV
   const allReasons = [...reasons];
   if (extraPoints === null) allReasons.push("至少一个方案的预计积分未知，无法计算积分增量");
   if (extraPoints !== null && extraPoints <= 0n) allReasons.push("多倍积分方案没有带来正的额外积分，不能生成积分盈亏平衡值");
-  if (input.standard.taxesIncluded === false || input.bonus.taxesIncluded === false) allReasons.push("至少一个报价未确认含必要税费");
   return {
     status, standard: input.standard, bonus: input.bonus, extraCashMinor, extraPoints, extraPointsValueMicros,
     netIncrementalValueMicros, breakEvenValueMicrosPerPoint, recommendation: recommendation as RateComparison["recommendation"], reasons: allReasons,

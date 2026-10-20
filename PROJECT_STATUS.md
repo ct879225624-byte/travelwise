@@ -1,4 +1,25 @@
+# TravelWise Phase 6A 完成（验收 2026-10-20，待 Owner Release Review）
+
+- 分支：`codex/phase6a-release-readiness`；本地审计、隔离恢复、必要修复、文档与 Git 提交已完成；未部署、未 push、未访问其他项目。
+- Gate：`TRAVELWISE_PHASE_6A_GATE=PASS`，`SOFTWARE_READINESS=PASS`，`CONTENT_READINESS=LIMITED`，`SECURITY_GATE=PASS`，`BACKUP_RESTORE_GATE=PASS`，`READY_FOR_OWNER_RELEASE_REVIEW=YES`，`PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。
+- 回归：check 38 unit PASS；PostgreSQL 集成 25/25；DEMO E2E 28 PASS/42 数据库专属 SKIP；数据库 E2E 65 PASS/5 重复截图 SKIP；FLOW-A 4/4；Next production build PASS。
+- 数据：开发库先完成本地备份，再执行0006和内容修订；私人表及私人审计摘要不变，修订二跑 no-op。正式内容仍限一条活动和一篇攻略，动态会员/积分/叠加规则须 Owner 维护。
+- 恢复：PostgreSQL 17.11 新隔离 cluster 备份到新库，24张表摘要和积分账一致；standalone 恢复库应用读取、退出401、短暂数据库中断后的重连均通过。证据在 `docs/operations/phase6a-restore-evidence.json`。
+- 风险：生产 VPS、HTTPS、代理、容量、异地备份和定时任务未实测；P2/P3 已登记。继续工作前先读取本报告和 Git 状态。
+
 # TravelWise Phase 2 完成点
+
+## Phase 6A 中途记录（已封存，2026-10-20，Asia/Hong_Kong）
+
+- 授权：仅本项目本地审计、隔离测试、确定缺陷修复、文档与本地提交；禁止部署、push、其他项目与 Phase 6B。
+- 已核基线：HEAD `24b7d83`，实现 `900333c`；开始时 Git clean，现有脚本/Phase 5 报告一致。
+- 隔离：新建 PostgreSQL 17.11 临时 cluster，127.0.0.1:5546；integration/browser/seed/restore 四库与现有 5432 实例分开；app role 非 superuser。凭据只在忽略的 `.cache/phase6a/state.json`，不输出或提交。
+- 已验证：全新隔离库原 21 项 PG 集成通过；全新迁移成功。现有开发库只读发现旧 E2E 正式发布夹具污染，禁止据此直接发布，审计矩阵将列出清理前提；未改开发库。
+- 当时进行中：安全边界、真实来源、后台维护、全站浏览器、备份恢复与部署/回滚文档；以下条目保留为中断恢复历史。
+- 恢复：先核 Git diff、此文件和 Phase 6A 报告；临时进程/运行中的测试视为未知，检查端口与日志后继续。Next build/check/E2E 共享产物需顺序执行。
+- 中途恢复点：分支 `codex/phase6a-release-readiness`；check含38unit PASS、PG24 PASS、DEMO28 PASS/42DB专属SKIP；首次全DB64 PASS/5重复截图SKIP/1FLOW-A发布等待失败，UI代理正定位，尚不宣布Gate。
+- 已新增0006（仅取消来源URL唯一，schema/journal/snapshot同步）；已在备份开发库后执行0006。备份及私表摘要位置仅在忽略的 `.cache/phase6a/development-before.json`，含私人数据的dump不入Git。开发内容修正脚本仍待隔离演练/审查后执行，再核私人摘要。
+- 中途下一步已完成：修复并重跑DB E2E、整库备份恢复与恢复库应用读取、生产模式本地构建/启动、正式内容事务修订、最终check和Git提交。
 
 - 授权范围：Phase 2；未发布、未 push、未部署，Phase 3 未开始。
 - 工作目录：`C:\\Users\\ct879\\Desktop\\travel wise`；`.env` 和安装缓存均被 Git 忽略。

@@ -29,6 +29,22 @@ describe("Phase 4 decision calculators", () => {
     expect(result.status).toBe("needs-review"); expect(result.recommendation).toBe("no-unconditional-recommendation");
   });
 
+  it("FLOW-B requires review when both quotes exclude necessary taxes", () => {
+    const result = compareRateQuotes({ standard: quote({ taxesIncluded: false }), bonus: quote({ cashMinor: 35000n, pointsEarned: 2800n, taxesIncluded: false }), pointValueMicros: parsePointValue("0.02") });
+    expect(result.netIncrementalValueMicros).toBe(-3000000n);
+    expect(result.status).toBe("needs-review");
+    expect(result.recommendation).toBe("no-unconditional-recommendation");
+    expect(result.reasons).toContain("至少一个报价未确认含必要税费");
+  });
+
+  it("FLOW-B rejects expired rules and explicitly forbidden stacking", () => {
+    const expired = validateRuleApplicability({ id: "expired", version: 1, publicationStatus: "published", verificationStatus: "official_verified", validFrom: "2026-01-01T00:00:00Z", validUntil: "2026-02-01T00:00:00Z", evidenceIds: ["official"] }, "2026-10-20T00:00:00Z");
+    expect(expired.status).toBe("not-usable");
+    const forbidden = simulateStacking({ originalCashMinor: 30000n, discounts: [{ id: "a", label: "券 A", kind: "fixed", amountMinor: 1000n }, { id: "b", label: "券 B", kind: "fixed", amountMinor: 1000n }], order: ["a", "b"], relations: { a: { b: "verified-disallowed" } } });
+    expect(forbidden.status).toBe("blocked");
+    expect(forbidden.finalCashMinor).toBe(30000n);
+  });
+
   it("DEC-06/07 blocks unknown and partially verified stacking", () => {
     const discounts = [{ id: "A", label: "会员价", kind: "percent", basisPoints: 9000 } as const, { id: "B", label: "优惠券", kind: "fixed", amountMinor: 1000n } as const, { id: "C", label: "积分抵扣", kind: "points", points: 1000n, amountMinor: 500n } as const];
     const relations = { A: { B: "verified-allowed", C: "unknown" }, B: { C: "unknown" } } as const;
