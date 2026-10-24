@@ -1,3 +1,10 @@
+# TravelWise V1.1 开发状态（2026-10-24，分支 `codex/v1.1`）
+
+- 从实际 HEAD `f2c85d1` 建立开发分支；未 push、未部署、未修改生产数据库，保留原有 Phase 6B 未跟踪运维文档。
+- V1.1-A 已实现并验证：雷达来源、版本/指纹、Diff、运行日志、SSRF 校验、管理员收件箱、低频 runner、迁移 `0007_icy_clea.sql`。Gate：`TRAVELWISE_V1_1_A_GATE=PASS`。
+- V1.1-B 已实现可审核接口和人工回退；真实 OpenAI 文本/图片调用未执行，因为 `.env` 没有 `OPENAI_API_KEY`。Gate：`TRAVELWISE_V1_1_B_GATE=BLOCKED`，不是 Mock 通过。
+- 当前验证：lint/typecheck/unit/PG integration/DEMO E2E/DB E2E/build 全部通过；新增桌面/移动管理员截图在 `docs/screenshots/v1.1/`。下一步只在补齐服务端模型凭据后执行真实 AI 验收，不进入 V1.1-C。
+
 # TravelWise Phase 6B-0 预检完成（2026-10-20，等待 Owner 只读 SSH 授权）
 
 - 冻结 HEAD：`15f29c2dcfccad6a69735074ee84676b1f55cfd0`，工作区在预检前 clean；本轮只新增预检文档，未改代码、未 push、未部署。

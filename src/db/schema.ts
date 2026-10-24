@@ -19,6 +19,11 @@ export const rewardRecordKind = pgEnum("reward_record_kind", ["expected", "acqui
 export const rewardRecordType = pgEnum("reward_record_type", ["cash_saving", "points", "coupon"]);
 export const taskDeadlineSource = pgEnum("task_deadline_source", ["official", "rule-derived", "manual", "unconfirmed"]);
 export const taskStatus = pgEnum("task_status", ["todo", "completed", "cancelled"]);
+export const monitorSourceType = pgEnum("monitor_source_type", ["web", "rss", "atom", "announcement", "help", "bank"]);
+export const monitorRunStatus = pgEnum("monitor_run_status", ["success", "unchanged", "changed", "error", "blocked"]);
+export const radarReviewStatus = pgEnum("radar_review_status", ["pending", "confirmed", "ignored", "duplicate"]);
+export const aiInputType = pgEnum("ai_input_type", ["url", "text", "image", "radar"]);
+export const aiTaskStatus = pgEnum("ai_task_status", ["ready_for_review", "completed", "blocked", "failed"]);
 
 export const programs = pgTable("programs", {
   id: id(), code: text("code").notNull().unique(), name: text("name").notNull(), kind: programKind("kind").notNull(),
@@ -231,3 +236,41 @@ export const rewardRecords = pgTable("reward_records", {
   check("reward_value_present", sql`${t.points} IS NOT NULL OR ${t.cashMinor} IS NOT NULL`),
   check("reward_nonnegative", sql`(${t.points} IS NULL OR ${t.points} >= 0) AND (${t.cashMinor} IS NULL OR ${t.cashMinor} >= 0) AND (${t.pointValueMicros} IS NULL OR ${t.pointValueMicros} >= 0) AND (${t.costMinor} IS NULL OR ${t.costMinor} >= 0) AND (${t.foregoneValueMinor} IS NULL OR ${t.foregoneValueMinor} >= 0)`),
 ]);
+
+// V1.1 radar data is private operational data. It never participates in public DTO queries.
+export const monitorSources = pgTable("monitor_sources", {
+  id: id(), programId: uuid("program_id").references(() => programs.id), name: text("name").notNull(),
+  url: text("url").notNull(), sourceType: monitorSourceType("source_type").notNull().default("web"),
+  enabled: boolean("enabled").notNull().default(true), frequencyHours: integer("frequency_hours").notNull().default(12),
+  selector: text("selector"), etag: text("etag"), lastModified: text("last_modified"), latestFingerprint: text("latest_fingerprint"),
+  lastCheckedAt: instant("last_checked_at"), lastSuccessAt: instant("last_success_at"), errorMessage: text("error_message"),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [unique("monitor_source_url").on(t.url), check("monitor_frequency_range", sql`${t.frequencyHours} BETWEEN 1 AND 168`), check("monitor_url_scheme", sql`${t.url} ~ '^https?://'`), index("monitor_source_due").on(t.enabled, t.lastCheckedAt)]);
+
+export const monitorVersions = pgTable("monitor_versions", {
+  id: id(), sourceId: uuid("source_id").notNull().references(() => monitorSources.id), version: integer("version").notNull(),
+  fingerprint: text("fingerprint").notNull(), normalizedContent: text("normalized_content").notNull(), title: text("title"),
+  httpStatus: integer("http_status").notNull(), contentType: text("content_type"), etag: text("etag"), lastModified: text("last_modified"),
+  fetchedAt: instant("fetched_at").notNull(), createdAt: createdAt(),
+}, (t) => [unique("monitor_version_number").on(t.sourceId, t.version), unique("monitor_source_fingerprint").on(t.sourceId, t.fingerprint), check("monitor_http_status", sql`${t.httpStatus} BETWEEN 100 AND 599`), index("monitor_versions_source").on(t.sourceId, t.createdAt)]);
+
+export const monitorRuns = pgTable("monitor_runs", {
+  id: id(), sourceId: uuid("source_id").notNull().references(() => monitorSources.id), status: monitorRunStatus("status").notNull(),
+  httpStatus: integer("http_status"), attempt: integer("attempt").notNull().default(1), errorMessage: text("error_message"),
+  startedAt: instant("started_at").notNull(), finishedAt: instant("finished_at"), createdAt: createdAt(),
+}, (t) => [index("monitor_runs_source_time").on(t.sourceId, t.startedAt)]);
+
+export const radarEvents = pgTable("radar_events", {
+  id: id(), sourceId: uuid("source_id").notNull().references(() => monitorSources.id), previousVersionId: uuid("previous_version_id").references(() => monitorVersions.id),
+  newVersionId: uuid("new_version_id").notNull().references(() => monitorVersions.id), status: radarReviewStatus("status").notNull().default("pending"),
+  summary: text("summary").notNull(), diff: jsonb("diff").$type<{ added: string[]; removed: string[]; changed: string[] }>().notNull().default({ added: [], removed: [], changed: [] }),
+  detectedAt: instant("detected_at").notNull(), reviewedAt: instant("reviewed_at"), reviewedBy: text("reviewed_by"), duplicateOf: uuid("duplicate_of"), promotionId: uuid("promotion_id").references(() => promotions.id),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [unique("radar_event_version").on(t.sourceId, t.newVersionId), index("radar_events_status").on(t.status, t.detectedAt)]);
+
+export const aiExtractionTasks = pgTable("ai_extraction_tasks", {
+  id: id(), sourceId: uuid("source_id").references(() => monitorSources.id), radarEventId: uuid("radar_event_id").references(() => radarEvents.id), promotionId: uuid("promotion_id").references(() => promotions.id),
+  inputType: aiInputType("input_type").notNull(), sourceUrl: text("source_url"), sourceText: text("source_text"), sourceMime: text("source_mime"),
+  result: jsonb("result").$type<Record<string, unknown>>().notNull().default({}), status: aiTaskStatus("status").notNull().default("ready_for_review"),
+  provider: text("provider"), model: text("model"), errorMessage: text("error_message"), createdBy: text("created_by").notNull(), createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [index("ai_tasks_status").on(t.status, t.createdAt), check("ai_source_required", sql`${t.sourceUrl} IS NOT NULL OR ${t.sourceText} IS NOT NULL OR ${t.sourceMime} IS NOT NULL`)]);

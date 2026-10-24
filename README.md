@@ -134,3 +134,16 @@ Phase 5 正式迁移为 `drizzle/0002_phase5_personal_rewards.sql` 至 `drizzle/
 `src/app` 和 `src/components` 负责页面与 Route Handler；`src/db` 负责 Drizzle schema、迁移连接和开发 seed；`src/modules/intelligence` 负责公开活动 DTO，`src/modules/knowledge` 负责公开攻略读取，`src/modules/admin` 负责后台授权、内容写入和审计；`src/modules/decision` 负责 Phase 4 计算与规则校验；`src/modules/personal` 负责 Owner 会话、钱包、批次流水、活动参与、待办、私人方案和收益事务；`src/shared` 提供环境、金额和时区工具。`drizzle/` 保存 SQL 迁移，`tests/` 保存单元、数据库集成和页面冒烟测试。
 
 设计细节见 [docs/architecture.md](./docs/architecture.md)，Phase 1 记录见 [docs/phase-1-report.md](./docs/phase-1-report.md)，Phase 2 记录见 [docs/phase-2-report.md](./docs/phase-2-report.md)，Phase 3 记录见 [docs/phase-3-report.md](./docs/phase-3-report.md)，Phase 4 记录见 [docs/phase-4-report.md](./docs/phase-4-report.md)。计算器截图见 [docs/screenshots](./docs/screenshots)。Auth.js 配置参考 [Credentials Provider](https://authjs.dev/getting-started/providers/credentials) 和 [Next.js 安装说明](https://authjs.dev/getting-started/installation?framework=Next.js)。
+
+## V1.1 私测功能
+
+V1.1-A 在管理员后台新增 `/admin/radar`「优惠雷达」。来源配置、内容版本、运行日志和变化事件只保存在 PostgreSQL 私有表；首次检查建立基线，后续只有有意义的奖励、门槛、时间或参与条件变化才进入收件箱。检查使用 ETag/Last-Modified、正文规范化、指纹、Diff、超时、响应大小上限、DNS/重定向 SSRF 校验、并发上限和退避重试。使用现有系统任务执行一次检查：
+
+```powershell
+npm run radar:run
+npm run radar:run -- --watch
+```
+
+V1.1-B 在 `/admin/smart-entry` 提供链接、原文和截图智能录入。`OPENAI_API_KEY` 只在服务端使用；结构化结果必须通过 Zod，字段会同时显示原文证据、不确定状态和人工修订状态。未配置密钥时任务明确为 BLOCKED 并转人工录入，不会把结果自动发布。截图只接受 PNG/JPEG/WEBP/GIF，单张不超过 4MB，原始内容不写入公开静态目录。
+
+新增迁移为 `drizzle/0007_icy_clea.sql`。详细边界和验收见 [V1.1-A 报告](./docs/v1.1-a-gate.md)、[V1.1-B 报告](./docs/v1.1-b-gate.md) 与 [架构说明](./docs/architecture.md)。部署前需要在服务端环境补充 `OPENAI_API_KEY`（可选）和已有的 `DATABASE_URL`、`AUTH_SECRET`、管理员配置；本轮不部署生产。

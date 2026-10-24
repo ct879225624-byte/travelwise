@@ -5,6 +5,9 @@ import { ZodError } from "zod";
 import { getAdmin } from "@/modules/admin/auth";
 import { parseLocalInput } from "@/shared/time";
 import { promotionInputFromForm, savePromotion, setPromotionStatus, saveGuide, setGuideStatus, saveEvidence, saveRule, setRuleVersionStatus, reviewEvidence } from "@/modules/admin/service";
+import { getRadarEvent, runMonitorSource, reviewRadarEvent, saveMonitorSource, setMonitorSourceEnabled } from "@/modules/radar/service";
+import { createAiTask, saveDraftFromAiTask } from "@/modules/ai/service";
+import { extractionFieldNames, type ExtractionFieldName } from "@/modules/ai/model";
 
 async function actor() { const admin = await getAdmin(); if (!admin) throw new Error("登录已失效，请重新登录后重试"); return admin.email; }
 const verificationValues = ["official_verified", "community", "unverified", "conflict", "reverify"] as const;
@@ -71,4 +74,62 @@ export async function publishRuleAction(form: FormData) {
 export async function reviewEvidenceAction(form: FormData) {
   try { await reviewEvidence(String(form.get("id")), String(form.get("verificationStatus")) as Verification, await actor()); } catch (error) { return feedback(error); }
   redirect("/admin/evidence");
+}
+
+export async function saveMonitorSourceAction(form: FormData) {
+  try {
+    const email = await actor();
+    await saveMonitorSource({ name: String(form.get("name")), url: String(form.get("url")), sourceType: String(form.get("sourceType") || "web") as "web" | "rss" | "atom" | "announcement" | "help" | "bank", enabled: form.get("enabled") !== "false", frequencyHours: Number(form.get("frequencyHours") || 12), selector: String(form.get("selector") || "") || null, programId: String(form.get("programId") || "") || null }, email);
+  } catch (error) { return feedback(error); }
+  redirect("/admin/radar");
+}
+export async function toggleMonitorSourceAction(form: FormData) {
+  try { await setMonitorSourceEnabled(String(form.get("id")), form.get("enabled") === "true", await actor()); } catch (error) { return feedback(error); }
+  redirect("/admin/radar");
+}
+export async function runMonitorSourceAction(form: FormData) {
+  try { await runMonitorSource(String(form.get("id")), await actor()); } catch (error) { return feedback(error); }
+  redirect("/admin/radar");
+}
+export async function reviewRadarEventAction(form: FormData) {
+  try { await reviewRadarEvent(String(form.get("id")), String(form.get("status")) as "confirmed" | "ignored" | "duplicate", await actor(), String(form.get("duplicateOf") || "") || undefined); } catch (error) { return feedback(error); }
+  redirect("/admin/radar");
+}
+export async function extractRadarEventAction(form: FormData) {
+  let taskId: string;
+  try {
+    const event = await getRadarEvent(String(form.get("id"))); if (!event) throw new Error("情报不存在");
+    taskId = await createAiTask({ inputType: "radar", url: event.source.url, text: event.next.normalizedContent, sourceId: event.source.id, radarEventId: event.event.id }, await actor());
+  } catch (error) { return feedback(error); }
+  redirect(`/admin/smart-entry?task=${taskId}`);
+}
+
+function detectImageMime(bytes: Uint8Array) {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png" as const;
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg" as const;
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp" as const;
+  if (bytes.length >= 6 && ["GIF87a", "GIF89a"].includes(String.fromCharCode(...bytes.slice(0, 6)))) return "image/gif" as const;
+  return null;
+}
+export async function extractAiAction(form: FormData) {
+  let taskId: string;
+  try {
+    const email = await actor(); const url = String(form.get("url") || "") || null; const text = String(form.get("text") || "") || null; const file = form.get("image");
+    let imageBase64: string | null = null; let imageMime: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | null = null;
+    if (file instanceof File && file.size) {
+      if (file.size > 4 * 1024 * 1024) throw new Error("截图不能超过 4MB");
+      const bytes = new Uint8Array(await file.arrayBuffer()); imageMime = detectImageMime(bytes); if (!imageMime) throw new Error("仅支持 PNG、JPEG、WEBP 或 GIF 截图"); imageBase64 = Buffer.from(bytes).toString("base64");
+    }
+    taskId = await createAiTask({ inputType: imageBase64 ? "image" : url ? "url" : "text", url, text, imageBase64, imageMime }, email);
+  } catch (error) { return feedback(error); }
+  redirect(`/admin/smart-entry?task=${taskId}`);
+}
+export async function saveAiDraftAction(form: FormData) {
+  let promotionId: string;
+  try {
+    const overrides: Partial<Record<ExtractionFieldName, string>> = {};
+    for (const name of extractionFieldNames) { const value = form.get(`field_${name}`); if (typeof value === "string") overrides[name] = value; }
+    const created = await saveDraftFromAiTask(String(form.get("taskId")), await actor(), overrides); if (!created) throw new Error("活动草稿创建失败"); promotionId = created;
+  } catch (error) { return feedback(error); }
+  redirect(`/admin/promotions/${promotionId}`);
 }

@@ -107,3 +107,11 @@ UI 使用 `/calculate` 计算中心以及三个专用路径；活动详情只在
 私人方案只允许更新名称和备注，输入、计算结果、会员快照、规则与证据快照不可由编辑 API 覆写。重算恢复原始输入，读取当前公开关联依据，再保存为新记录。会员条件核对使用当前 Wallet；历史快照与操作流水保持原值。个人 API 设置 private/no-store 和 noindex，未登录在解析输入前拒绝，跨来源写入返回 403；错误响应不返回数据库 SQL 或个人参数。
 
 备份、恢复、异常处理及验收证据见 [Phase 5 报告](./phase-5-report.md)。
+
+## V1.1 雷达与智能录入
+
+V1.1 继续使用 Next.js App Router + Auth.js + Drizzle 的模块化单体。`src/modules/radar` 只在管理员服务端路径运行：`monitor_sources` 保存公开来源配置，`monitor_versions` 保存规范化正文和指纹，`monitor_runs` 保存每次 HTTP 结果，`radar_events` 保存有意义变化及 Diff。首次检查只建立基线；只有包含日期、金额、积分、门槛、条件或参与限制等条款的变化才进入收件箱。来源访问使用 ETag/Last-Modified、超时、响应大小上限、最多三次重试和并发上限；每个重定向重新做 DNS 和受限网络校验。
+
+`scripts/radar-runner.ts` 提供一次性或 `--watch` 轻量执行器，部署时由现有系统任务每 6–12 小时调用，不依赖 Redis、Kafka 或 Kubernetes。来源故障隔离在 `monitor_runs` 和来源错误字段内；进程内同一来源使用幂等运行锁，数据库唯一键防止重复版本和情报。雷达数据、草稿和 AI 原文不进入公开查询。
+
+`src/modules/ai` 通过 `AiProvider` 接口隔离模型供应商。当前可选 OpenAI Responses API；服务端只读取 `OPENAI_API_KEY`，原文按不可信资料注入并明确禁止工具调用。所有输出先经过 Zod 结构化校验，每个字段保存值、原文证据、不确定标记和人工修订标记；无凭据时保存 BLOCKED 任务并提供人工回退，不冒充模型成功。截图仅接受 PNG/JPEG/WEBP/GIF，单张 4MB，实际文件头验证后保存在受保护数据库任务内，不写入 `public`。AI 草稿沿用 `promotions`、`promotion_versions`、`evidence` 和原有管理员发布门槛，任何结果都不能自动发布。
