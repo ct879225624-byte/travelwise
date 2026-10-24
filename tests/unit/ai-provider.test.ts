@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { emptyExtraction, parseActivityExtraction } from "@/modules/ai/model";
-import { analyzeWithAvailableProvider } from "@/modules/ai/provider";
+import { analyzeWithAvailableProvider, OpenAiProvider } from "@/modules/ai/provider";
 
 describe("V1.1 AI extraction contract", () => {
   it("returns unknown for fields absent from the source", () => {
@@ -13,5 +13,12 @@ describe("V1.1 AI extraction contract", () => {
     const result = await analyzeWithAvailableProvider({ url: null, text: "活动原文", imageBase64: null, imageMime: null });
     expect("blocked" in result && result.blocked).toBe(true);
     if (previous) process.env.OPENAI_API_KEY = previous;
+  });
+  it("keeps malformed and rate-limited provider responses as explicit errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ output_text: "not-json" }), { status: 200 })).mockResolvedValueOnce(new Response("{}", { status: 429 })));
+    const provider = new OpenAiProvider("unit-test-key");
+    await expect(provider.analyze({ url: null, text: "原文", imageBase64: null, imageMime: null })).rejects.toThrow("不是 JSON");
+    await expect(provider.analyze({ url: null, text: "原文", imageBase64: null, imageMime: null })).rejects.toThrow("限流");
+    vi.restoreAllMocks();
   });
 });
