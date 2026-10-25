@@ -147,3 +147,11 @@ npm run radar:run -- --watch
 V1.1-B 在 `/admin/smart-entry` 提供链接、原文和截图智能录入。`OPENAI_API_KEY` 只在服务端使用；结构化结果必须通过 Zod，字段会同时显示原文证据、不确定状态和人工修订状态。未配置密钥时任务明确为 BLOCKED 并转人工录入，不会把结果自动发布。截图只接受 PNG/JPEG/WEBP/GIF，单张不超过 4MB，原始内容不写入公开静态目录。
 
 新增迁移为 `drizzle/0007_icy_clea.sql`。详细边界和验收见 [V1.1-A 报告](./docs/v1.1-a-gate.md)、[V1.1-B 报告](./docs/v1.1-b-gate.md) 与 [架构说明](./docs/architecture.md)。部署前需要在服务端环境补充 `OPENAI_API_KEY`（可选）和已有的 `DATABASE_URL`、`AUTH_SECRET`、管理员配置；本轮不部署生产。
+
+## V1.1-C 私人决策首页
+
+`/me` 整合个人机会、确定性优先级、站内提醒与权益概览；原会员、积分、活动、待办、收益和方案管理保留在 `/me/records`。公共首页、发现和三类计算器继续可访问。
+
+机会只匹配有官方核实来源、已审核发布且当前有效的正式活动。管理员可在规则修订页人工登记结构化条件；原纯文本规则、未知资格和有效期不会被自动解释为可参加。提醒按真实日期去重并保存已读、完成、忽略与稍后状态；访问时更新，不提供外部推送。缺少收益输入时显示“收益待计算”，预计奖励不进入积分余额或实际收益。C 无需 AI Key。
+
+迁移 `0008_youthful_forge.sql` 只增加私人条件和提醒表。详细边界、排序及规则格式见 [C 架构](./docs/v1.1-c-architecture.md)，验证和截图见 [C 验收](./docs/v1.1-c-gate.md)。执行数据库浏览器测试前，可先 `npm run build`，设置 `TRAVELWISE_E2E_PRODUCTION=1` 后运行 `npm run test:e2e:db`，使用独立测试库验证生产构建；不设置时保留原开发模式测试。

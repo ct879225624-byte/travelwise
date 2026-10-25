@@ -175,7 +175,7 @@ for (const width of [375, 390, 768, 1280, 1440]) {
       ["home", "/"], ["discover", "/discover"], ["promotion", "/discover/spdb-jinjiang-2026-stay-reward"],
       ["guides", "/guides"], ["guide", "/guides/jinjiang-points-earning-basics"],
       ["rates", "/calculate/rates"], ["offers", "/calculate/offers"], ["rewards", "/calculate/rewards"],
-      ["personal", "/me"], ["admin", "/admin"], ["admin-promotion", "/admin/promotions/new"],
+      ["personal", "/me/records"], ["decision-home", "/me"], ["admin", "/admin"], ["admin-promotion", "/admin/promotions/new"],
       ["admin-evidence", "/admin/evidence"], ["admin-rules", "/admin/rules"], ["admin-guide", "/admin/guides/new"],
       ["empty", "/discover?q=phase6a-no-such-content"], ["not-found", "/phase6a-no-such-page"],
     ];
@@ -185,7 +185,7 @@ for (const width of [375, 390, 768, 1280, 1440]) {
       expect(dimensions.page, `${name} overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
       const unlabeled = await page.locator('input:not([type="hidden"]):not([type="submit"]),textarea,select').evaluateAll((controls) => controls.filter((control) => !(control as HTMLInputElement).labels?.length && !control.getAttribute("aria-label") && !control.getAttribute("aria-labelledby")).map((control) => control.getAttribute("name")));
       expect(unlabeled, `${name} controls need accessible labels`).toEqual([]);
-      await page.screenshot({ path: `docs/screenshots/phase6a/${width}-${name}.png`, fullPage: true, caret: "initial" });
+      await page.screenshot({ path: name === "decision-home" ? testInfo.outputPath(`${width}-decision-home.png`) : `docs/screenshots/phase6a/${width}-${name}.png`, fullPage: true, caret: "initial" });
       if (name === "personal") for (const id of ["points", "activities", "tasks", "decisions", "earnings"]) await expect(page.locator(`#${id}`)).toBeVisible();
     }
     await page.goto("/discover");

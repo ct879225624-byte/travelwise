@@ -115,3 +115,6 @@ V1.1 继续使用 Next.js App Router + Auth.js + Drizzle 的模块化单体。`s
 `scripts/radar-runner.ts` 提供一次性或 `--watch` 轻量执行器，部署时由现有系统任务每 6–12 小时调用，不依赖 Redis、Kafka 或 Kubernetes。来源故障隔离在 `monitor_runs` 和来源错误字段内；进程内同一来源使用幂等运行锁，数据库唯一键防止重复版本和情报。雷达数据、草稿和 AI 原文不进入公开查询。
 
 `src/modules/ai` 通过 `AiProvider` 接口隔离模型供应商。当前可选 OpenAI Responses API；服务端只读取 `OPENAI_API_KEY`，原文按不可信资料注入并明确禁止工具调用。所有输出先经过 Zod 结构化校验，每个字段保存值、原文证据、不确定标记和人工修订标记；无凭据时保存 BLOCKED 任务并提供人工回退，不冒充模型成功。截图仅接受 PNG/JPEG/WEBP/GIF，单张 4MB，实际文件头验证后保存在受保护数据库任务内，不写入 `public`。AI 草稿沿用 `promotions`、`promotion_versions`、`evidence` 和原有管理员发布门槛，任何结果都不能自动发布。
+# V1.1-C Personal Opportunity Engine
+
+私人机会、提醒状态机、确定性排序、结构化规则格式、三类计算器复算及数据隔离说明见 [V1.1-C 架构](./v1.1-c-architecture.md)。原个人工作台保留为 `/me/records`，`/me` 提供每日决策视图；仅增加迁移 0008，不改变 V1 账本或 V1.1-A/B 的审核边界。

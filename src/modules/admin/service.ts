@@ -6,6 +6,7 @@ import type { Database } from "@/db/client";
 import { z } from "zod";
 import { instantSchema, parseLocalInput, timeZoneSchema } from "@/shared/time";
 import { slugSchema } from "@/modules/intelligence/model";
+import { opportunityRuleSchema } from "@/modules/personal/opportunity-model";
 
 const dateValue = z.union([instantSchema.transform((value) => new Date(value)), z.date()]).refine((value) => instantSchema.safeParse(value.toISOString()).success, "日期必须能以带时区的四位年份 ISO 时间表示");
 const dateOrNull = z.union([dateValue, z.literal(""), z.null()]).optional().transform((value) => value || null);
@@ -163,7 +164,7 @@ export async function saveEvidence(input: { sourceLabel: string; sourceUrl: stri
   const db = getDatabase(); return db.transaction(async (tx) => { const inserted = await tx.insert(evidence).values({ sourceLabel: input.sourceLabel, sourceUrl: input.sourceUrl, sourceKind: input.sourceKind, excerpt: input.excerpt, scope: input.scope ?? null, verificationStatus: input.verificationStatus, capturedAt: new Date(), verifiedAt: input.verificationStatus === "official_verified" ? new Date() : null }).returning({ id: evidence.id }); const evidenceId = inserted[0].id; if (input.promotionId) await tx.insert(promotionEvidence).values({ promotionId: input.promotionId, evidenceId }); if (input.guideId) await tx.insert(guideEvidence).values({ guideId: input.guideId, evidenceId }); if (input.ruleVersionId) await tx.update(evidence).set({ ruleVersionId: input.ruleVersionId }).where(eq(evidence.id, evidenceId)); await audit(tx, input.actor, "evidence.create", "evidence", evidenceId, ["sourceLabel", "sourceUrl", "verificationStatus"]); return evidenceId; });
 }
 
-export const ruleInputSchema = z.object({ code: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), name: z.string().min(1), type: z.string().min(1), terms: list.pipe(z.array(z.string().trim().min(1)).min(1)), applicability: list, validFrom: dateValue, validUntil: dateOrNull, timeZone: timeZoneSchema.default("Asia/Shanghai"), verificationStatus: z.enum(["official_verified", "community", "unverified", "conflict", "reverify"]).default("unverified"), revisionReason: z.string().min(1).default("首次录入"), ruleId: z.uuid().optional() });
+export const ruleInputSchema = z.object({ opportunity: opportunityRuleSchema.optional(), code: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), name: z.string().min(1), type: z.string().min(1), terms: list.pipe(z.array(z.string().trim().min(1)).min(1)), applicability: list, validFrom: dateValue, validUntil: dateOrNull, timeZone: timeZoneSchema.default("Asia/Shanghai"), verificationStatus: z.enum(["official_verified", "community", "unverified", "conflict", "reverify"]).default("unverified"), revisionReason: z.string().min(1).default("首次录入"), ruleId: z.uuid().optional() });
 export async function saveRule(input: z.input<typeof ruleInputSchema>, actor: string) {
   const data = ruleInputSchema.parse(input); const pid = await programId(); const db = getDatabase();
   return db.transaction(async (tx) => {
@@ -171,7 +172,7 @@ export async function saveRule(input: z.input<typeof ruleInputSchema>, actor: st
     if (!ruleId) { const inserted = await tx.insert(rules).values({ programId: pid, code: data.code, name: data.name, type: data.type }).returning({ id: rules.id }); ruleId = inserted[0].id; await audit(tx, actor, "rule.create", "rule", ruleId, ["code", "name", "type"]); }
     const latest = await tx.select({ latest: max(ruleVersions.version) }).from(ruleVersions).where(eq(ruleVersions.ruleId, ruleId));
     const version = Number(latest[0]?.latest ?? 0) + 1;
-    const inserted = await tx.insert(ruleVersions).values({ ruleId, programId: pid, version, terms: data.terms, applicability: data.applicability, validFrom: data.validFrom, validUntil: data.validUntil, timeZone: data.timeZone, verificationStatus: data.verificationStatus, revisionReason: data.revisionReason, structuredContent: {} }).returning({ id: ruleVersions.id });
+    const inserted = await tx.insert(ruleVersions).values({ ruleId, programId: pid, version, terms: data.terms, applicability: data.applicability, validFrom: data.validFrom, validUntil: data.validUntil, timeZone: data.timeZone, verificationStatus: data.verificationStatus, revisionReason: data.revisionReason, structuredContent: data.opportunity ? { opportunity: data.opportunity } : {} }).returning({ id: ruleVersions.id });
     await tx.update(rules).set({ updatedAt: new Date() }).where(eq(rules.id, ruleId));
     await audit(tx, actor, "rule.version.create", "rule", ruleId, ["version", "terms", "applicability", "validFrom", "validUntil", "verificationStatus"]);
     return { ruleId, versionId: inserted[0].id, version };

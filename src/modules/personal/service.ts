@@ -6,6 +6,7 @@ import { actionTasks, actions, auditLogs, owners, pointBatches, pointTransaction
 import { requireOwner } from "./auth";
 import { z } from "zod";
 import { evaluateQualification } from "@/modules/decision/qualification";
+import { scenarioOpportunityBasis } from "./opportunity-service";
 
 const integerString = z.string().regex(/^\d{1,19}$/).refine((v) => BigInt(v) <= 9223372036854775807n);
 const positiveBigInt = integerString.transform((value) => BigInt(value)).refine((v) => v > 0n);
@@ -210,12 +211,13 @@ export async function completeTask(taskId: string) {
 
 export async function saveScenario(input: z.input<typeof scenarioInputSchema>) {
   const owner = await requireOwner(); const value = scenarioInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
+  const opportunityFingerprint = await scenarioOpportunityBasis(value.inputSnapshot.promotionId ?? value.inputSnapshot.promotionRef, value.ruleVersionIds);
   return ownerTransaction(getDatabase(), owner.id, async (tx) => {
     const existing = (await tx.select().from(savedScenarios).where(and(eq(savedScenarios.ownerId, owner.id), eq(savedScenarios.idempotencyKey, key))).limit(1))[0];
     if (existing) { assertSameRequest(existing.requestHash, value); return existing; }
     const ownerWallets = await tx.select().from(wallets).where(eq(wallets.ownerId, owner.id));
     const membershipSnapshot = JSON.parse(JSON.stringify({ ...value.membershipSnapshot, ownerWallets, verification: "Owner 手动填写，未经官方验证" }));
-    const row = (await tx.insert(savedScenarios).values({ ownerId: owner.id, name: value.name, notes: value.notes ?? null, calculatorType: value.calculatorType, inputSnapshot: value.inputSnapshot, quotedAt: date(value.quotedAt), quoteSource: value.quoteSource ?? null, pointValueMicros: value.pointValueMicros == null ? null : BigInt(value.pointValueMicros), ruleVersionIds: value.ruleVersionIds, result: value.result, ruleSnapshots: value.ruleSnapshots, membershipSnapshot, idempotencyKey: key, requestHash: requestHash(value), assumptions: value.assumptions, unresolved: value.unresolved }).returning())[0];
+    const row = (await tx.insert(savedScenarios).values({ ownerId: owner.id, name: value.name, notes: value.notes ?? null, calculatorType: value.calculatorType, inputSnapshot: { ...value.inputSnapshot, opportunityFingerprint }, quotedAt: date(value.quotedAt), quoteSource: value.quoteSource ?? null, pointValueMicros: value.pointValueMicros == null ? null : BigInt(value.pointValueMicros), ruleVersionIds: value.ruleVersionIds, result: value.result, ruleSnapshots: value.ruleSnapshots, membershipSnapshot, idempotencyKey: key, requestHash: requestHash(value), assumptions: value.assumptions, unresolved: value.unresolved }).returning())[0];
     await audit(tx, owner.id, "create", "saved_scenario", row.id, ["inputSnapshot", "result", "ruleSnapshots", "membershipSnapshot"]); return row;
   });
 }

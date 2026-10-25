@@ -1,3 +1,12 @@
+# TravelWise V1.1-C 完成（2026-10-25，Asia/Hong_Kong）
+
+- 分支 `codex/v1.1-c-personal-opportunities`，起点 `8346bd4`，Next.js 保持 16.4.3 安全基线。
+- 交付个人机会匹配、四态资格与透明排序、三类计算器复算、持久站内提醒、新 `/me` 及保留的 `/me/records`；迁移 `0008_youthful_forge.sql` 只新增两张私人表。
+- 验证通过：lint/typecheck/54 unit/40 PG integration/build/schema；完整生产构建数据库 E2E 77 PASS（5 原有重复截图 SKIP）；DEMO 30 PASS（52 DB 专属 SKIP）；干净 C 桌面/手机 6 PASS，独立空状态 2 PASS。
+- 架构与验收：`docs/v1.1-c-architecture.md`、`docs/v1.1-c-gate.md`；截图在 `docs/screenshots/v1.1-c/`。
+- `TRAVELWISE_V1_1_C_GATE=PASS`，`V1_1_B_REAL_AI=BLOCKED`，`PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。未 push、部署或访问生产/Blue Room；测试仅使用新建本地隔离库，临时实例已停止。
+- 原有未提交研究/运维文档完整保留，不混入本任务提交。后续需要管理员按真实官方内容完善结构化规则及个人记录；无需等待 AI Key 使用 C。
+
 # TravelWise V1 紧急安全补丁同步（2026-10-25）
 
 - 独立安全 worktree / 分支 `codex/security-next-16.4.3` 从生产 `f2c85d1` 建立；依赖提交 `8c15ae20af85e10270341625b7e69b49a3d84628`，Linux 发布源 `5fd7f31c37ede0f0a9f077a2837a29bc2350f155`。V1.1 功能未进入生产补丁。

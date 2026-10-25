@@ -221,6 +221,20 @@ export const savedScenarios = pgTable("saved_scenarios", {
   createdAt: createdAt(), updatedAt: updatedAt(),
 }, (t) => [unique("scenario_owner_key").on(t.ownerId, t.idempotencyKey), check("scenario_type", sql`${t.calculatorType} IN ('rate-comparison', 'offer-comparison', 'activity-reward')`), index("scenario_owner_created").on(t.ownerId, t.createdAt)]);
 
+export const opportunityProfiles = pgTable("opportunity_profiles", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), promotionId: uuid("promotion_id").notNull().references(() => promotions.id),
+  facts: jsonb("facts").$type<Record<string, unknown>>().notNull().default({}), ruleFingerprint: text("rule_fingerprint").notNull(), confirmedAt: instant("confirmed_at"),
+}, (t) => [unique("opportunity_profile_owner_promotion").on(t.ownerId, t.promotionId)]);
+
+export const personalReminders = pgTable("personal_reminders", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), sourceKey: text("source_key").notNull(), kind: text("kind").notNull(),
+  title: text("title").notNull(), detail: text("detail").notNull(), href: text("href").notNull(), deadlineAt: instant("deadline_at"), timeZone: text("time_zone").notNull(),
+  status: text("status").notNull().default("pending"), snoozedUntil: instant("snoozed_until"), active: boolean("active").notNull().default(true), createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [unique("reminder_owner_source").on(t.ownerId, t.sourceKey), index("reminder_owner_active").on(t.ownerId, t.active, t.status),
+  check("reminder_status", sql`${t.status} IN ('pending', 'read', 'completed', 'ignored', 'snoozed')`),
+  check("reminder_snooze", sql`(${t.status} = 'snoozed') = (${t.snoozedUntil} IS NOT NULL)`),
+]);
+
 export const rewardRecords = pgTable("reward_records", {
   id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), walletId: uuid("wallet_id"), actionId: uuid("action_id"),
   kind: rewardRecordKind("kind").notNull(), type: rewardRecordType("type").notNull(), points: bigint("points", { mode: "bigint" }),

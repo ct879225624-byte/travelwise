@@ -9,7 +9,7 @@ async function login(page: Page) {
   await page.getByLabel("密码").fill("TravelWiseTest!2026");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await page.goto("/me");
+  await page.goto("/me/records");
   await expect(page.getByRole("heading", { name: "我的权益工作台" })).toBeVisible();
 }
 async function mutate(page: Page, url: string, body: Record<string, unknown>, method = "POST") {
@@ -25,7 +25,7 @@ test("PERSONAL-14 未登录和无效会话不能读取或写入私人数据", as
   const paths = ["/api/personal/summary", "/api/personal/points", "/api/personal/scenarios", "/api/personal/actions", "/api/personal/tasks"];
   for (const path of paths) { const response = await request.get(path); expect(response.status()).toBe(401); expect(await response.text()).not.toContain("availablePoints"); }
   for (const path of ["/api/personal/membership", "/api/personal/points", "/api/personal/scenarios", "/api/personal/actions", "/api/personal/tasks", "/api/personal/rewards/credit", "/api/personal/rewards/realize", "/api/personal/qualification"]) expect((await request.post(path, { data: {} })).status()).toBe(401);
-  await page.goto("/me"); await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/me/records"); await expect(page).toHaveURL(/\/admin\/login/);
   const invalid = await browser.newContext();
   try {
     await invalid.addCookies([{ name: "authjs.session-token", value: "invalid-session", domain: "127.0.0.1", path: "/" }]);
@@ -92,7 +92,7 @@ test("PERSONAL-09 活动收藏和经用户确认的待办独立于公共活动",
   // separately and must not alter the public description or structured metadata.
   expect(await page.getByTestId("promotion-detail").locator(":scope > section").allTextContents()).toEqual(publicSections);
   expect(await page.locator("head").innerHTML()).not.toContain(cycle);
-  await page.goto("/me#activities"); await expect(page.locator("#activities")).toContainText(cycle);
+  await page.goto("/me/records#activities"); await expect(page.locator("#activities")).toContainText(cycle);
 });
 
 test("PERSONAL-05/06/12/17 奖励到账与实际兑换不会重复统计", async ({ page }) => {
@@ -147,7 +147,7 @@ for (const calculator of [
       expect(basis.evidence.length).toBeGreaterThan(0);
     }
     expect(before.quotedAt).not.toBeNull(); expect(before.result.calculatedAt).toBeTruthy();
-    await page.goto("/me#decisions");
+    await page.goto("/me/records#decisions");
     const record = page.locator("#decisions details").filter({ has: page.locator("summary", { hasText: name }) }).first();
     await record.locator(":scope > summary").click();
     await record.getByText("原始输入与会员快照", { exact: true }).click();
@@ -171,7 +171,7 @@ test("个人字段作为文本展示，跨来源写入被拒绝且私人信息�
   const marker = unique("private-text"); const injected = `${marker}<img src=x onerror=window.phase5Injected=true>`;
   const result = await mutate(page, "/api/personal/scenarios", { name: injected.slice(0, 150), notes: injected, calculatorType: "activity-reward", inputSnapshot: { marker: injected }, result: { marker: injected }, ruleSnapshots: [], idempotencyKey: unique("inert-text") });
   expect(result.status).toBe(201);
-  await page.goto("/me#decisions");
+  await page.goto("/me/records#decisions");
   await page.reload(); // A hash-only navigation does not refetch the server-rendered records.
   await expect(page.locator("#decisions")).toContainText(marker);
   expect(await page.evaluate(() => (window as typeof window & { phase5Injected?: boolean }).phase5Injected)).toBeUndefined();
@@ -186,7 +186,7 @@ test("个人字段作为文本展示，跨来源写入被拒绝且私人信息�
 for (const width of [375, 390]) {
   test(`PERSONAL-15 ${width}px 积分、活动、待办、方案和收益均可操作`, async ({ page }, testInfo) => {
     dbOnly(); await login(page); await page.setViewportSize({ width, height: 900 });
-    await page.goto("/me");
+    await page.goto("/me/records");
     for (const id of ["points", "activities", "tasks", "decisions", "earnings"]) {
       await expect(page.locator(`#${id}`)).toBeVisible();
       const box = await page.locator(`#${id}`).boundingBox();
