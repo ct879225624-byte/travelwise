@@ -1,3 +1,14 @@
+# TravelWise V1 正式安全热修复（2026-10-25，已发布）
+
+- 本轮已获明确生产热修复授权；仅切换 V1 Linux standalone 至 Next 16.4.3，不运行迁移，不修改业务代码、Blue Room、nginx、SSH、防火墙或备份配置。
+- 已核实安全 HEAD `a0192bed` 比构建源 `5fd7f31c` 只新增验收文档；`src/`、schema、0000–0006 与生产基线一致；包 SHA-256 与授权值一致。
+- 本轮逐文件核验源码271项及包内1691项全部一致。R2最近备份四类对象下载比对通过，本地PG17.11恢复24表与生产一致；未写生产库或R2对象。
+- 最终于15:04:09–15:04:12 HKT切换，15:04:46完成验收。current和实际PID588594均运行`5fd7f31c`、Next16.4.3；正式表内容/schema/序列及受保护配置不变。
+- 首次新版业务冒烟通过后，独立日志验收脚本时间格式不兼容触发自动回滚成功；修正运维检查后再次切换并全部通过。完整记录见独立报告，未修改线上业务代码。
+- 真实HTTPS、Owner登录/退出、Secure Cookie、权限/私人隔离、三计算器、个人空状态、390px及日志通过；TravelWise/PG/Blue Room健康，PG和Blue Room PID未变；备份timer active、最近结果success。
+- 永久回滚入口：`bash /srv/travelwise/hotfix-20261025/rollback.sh`，旧`f2c85d1` release保留；不需要数据库恢复。旧16.4.0仅供紧急临时回退。
+- 独立报告：`docs/operations/security-hotfix-deployment-2026-10-25.md`；证据：同目录`security-hotfix-deployment-evidence-2026-10-25.json`；原始脱敏记录：`.cache/security-hotfix/`。六项最终Gate全部通过，补丁正式生效，任务停止，不进入V1.1或下一阶段。
+
 # TravelWise V1 紧急安全补丁（2026-10-25，验收完成）
 
 - 隔离 worktree：`D:/Codex/work/travelwise-security-next-16.4.3`；分支 `codex/security-next-16.4.3`，从正式应用基线 `f2c85d1` 建立。

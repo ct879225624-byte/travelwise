@@ -1,0 +1,222 @@
+{
+  "date": "2026-10-25",
+  "timezone": "Asia/Hong_Kong",
+  "scope": "Explicitly authorized V1 security hotfix only; no migrations or V1.1 release",
+  "artifact": {
+    "status": "PASS",
+    "sourceCommit": "5fd7f31c37ede0f0a9f077a2837a29bc2350f155",
+    "acceptanceHead": "a0192bed9c15d373645d8f9d981c45a31475e9ed",
+    "sourceFilesMatched": 271,
+    "packagedFilesMatched": 1691,
+    "sha256": "e16a8f3f61541f0bf7d9aa18b04a934c7a2ec5c79447f16a87cd72e8860f7df6",
+    "lockSha256": "b4b1fc8076736dda2cb278e1981c9101859ce017a4b4ac9f566cdeab881e5a44",
+    "versions": {
+      "next": "16.4.3",
+      "react": "19.3.0",
+      "react-dom": "19.3.0",
+      "sharp": "0.35.5",
+      "zod": "4.6.7"
+    },
+    "v11Absent": true,
+    "rebuildRequired": false
+  },
+  "backup": {
+    "status": "PASS",
+    "restoredFrom": "R2 download of latest production backup",
+    "sha256": "3955abb05de60a98ef16f671f455bd6dda79a19afc9e9680c2f4ca60f0785766",
+    "postgresVersion": "17.11",
+    "database": "travelwise_hotfix_r2_restore_20261025",
+    "isolatedHost": "127.0.0.1:5558",
+    "tablesMatched": 24,
+    "migrationCount": 7,
+    "unvalidatedConstraints": 0,
+    "rowsMatchCurrentProduction": true,
+    "productionDatabaseWritten": false,
+    "filename": "travelwise-prod-20261024T194507Z.dump",
+    "backupTimeHkt": "2026-10-25 03:45:07 +08:00",
+    "r2ObjectsDownloadedAndMatched": 4,
+    "productionRestore": false
+  },
+  "rollout": {
+    "firstAttempt": {
+      "startUtc": "2026-10-25T07:02:14Z",
+      "readyUtc": "2026-10-25T07:02:16Z",
+      "businessSmoke": "PASS",
+      "issue": "journalctl rejected ISO T/Z timestamp; validation tooling error",
+      "automaticRollback": "PASS",
+      "oldVersionAfterRollback": "16.4.0"
+    },
+    "finalAttempt": {
+      "startUtc": "2026-10-25T07:04:09Z",
+      "readyUtc": "2026-10-25T07:04:12Z",
+      "smokeCompleteUtc": "2026-10-25T07:04:42.718Z",
+      "verifiedUtc": "2026-10-25T07:04:46.892069+00:00",
+      "current": "/srv/travelwise/releases/5fd7f31c37ede0f0a9f077a2837a29bc2350f155",
+      "processCwd": "/srv/travelwise/releases/5fd7f31c37ede0f0a9f077a2837a29bc2350f155",
+      "pid": "588594",
+      "invocationId": "b8f8e0632a774db296f87af53b905738",
+      "node": "v24.21.0"
+    }
+  },
+  "productionSmoke": {
+    "phase": "after",
+    "publicPaths": [
+      "/",
+      "/discover",
+      "/guides",
+      "/calculate",
+      "/calculate/rates",
+      "/calculate/offers",
+      "/calculate/rewards",
+      "/admin/login"
+    ],
+    "anonymousPrivateReads": [
+      "/api/personal/summary",
+      "/api/personal/points",
+      "/api/personal/scenarios",
+      "/api/personal/actions",
+      "/api/personal/tasks"
+    ],
+    "anonymousWritesRejected": [
+      "/api/admin/promotions",
+      "/api/admin/guides",
+      "/api/admin/evidence",
+      "/api/personal/membership",
+      "/api/personal/points",
+      "/api/personal/actions",
+      "/api/personal/tasks",
+      "/api/personal/scenarios",
+      "/api/personal/rewards/credit",
+      "/api/personal/rewards/realize"
+    ],
+    "ownerAdminPaths": [
+      "/admin",
+      "/admin/evidence",
+      "/admin/rules",
+      "/admin/audit",
+      "/admin/promotions/new",
+      "/admin/guides/new"
+    ],
+    "calculators": {
+      "rates": "PASS",
+      "offers": "PASS",
+      "rewards": "PASS"
+    },
+    "privateDataReadOnly": true,
+    "authenticatedBusinessWrites": false,
+    "httpRedirect": 308,
+    "staticCssAndJs": "PASS",
+    "spoofedIdentityRejected": true,
+    "secureCookie": {
+      "secure": true,
+      "httpOnly": true,
+      "sameSite": "Lax",
+      "path": "/"
+    },
+    "v11PagesAbsent": true,
+    "membershipPointsEarnings": "PASS (existing production empty state, read only)",
+    "privateCounts": {
+      "wallets": 0,
+      "batches": 0,
+      "transactions": 0,
+      "actions": 0,
+      "tasks": 0,
+      "scenarios": 0,
+      "rewards": 0
+    },
+    "privateSummarySha256": "9aadf65b38728d0362f17454be04b6b4942a9d8f46966086469344bcd1424f92",
+    "crossOriginPrivateWriteRejected": true,
+    "sessionIsolation": true,
+    "mobile390": "PASS",
+    "logout": "PASS",
+    "browserPageErrors": 0,
+    "status": "PASS",
+    "utc": "2026-10-25T07:04:42.718Z",
+    "privateSummaryUnchanged": true
+  },
+  "database": {
+    "publicTables": 23,
+    "includingMigrationTables": 24,
+    "migrationCount": 7,
+    "unvalidatedConstraints": 0,
+    "schemaSha256Before": "c3464b67e7533ebe59dfbfb7f0f894d1d8a4bfa30fb9802dbce0c7b0e960993c",
+    "schemaSha256After": "c3464b67e7533ebe59dfbfb7f0f894d1d8a4bfa30fb9802dbce0c7b0e960993c",
+    "allTableFingerprintSha256Before": "d1e616c68aea5b9fbf1653a1f32f28ebe995512469ca4628261f3e5ce1781fc0",
+    "allTableFingerprintSha256After": "d1e616c68aea5b9fbf1653a1f32f28ebe995512469ca4628261f3e5ce1781fc0",
+    "sequencesBefore": [
+      {
+        "schemaname": "drizzle",
+        "sequencename": "__drizzle_migrations_id_seq",
+        "last_value": 7
+      }
+    ],
+    "sequencesAfter": [
+      {
+        "schemaname": "drizzle",
+        "sequencename": "__drizzle_migrations_id_seq",
+        "last_value": 7
+      }
+    ],
+    "rowsUnchanged": true,
+    "schemaUnchanged": true,
+    "productionBusinessWrites": false,
+    "productionMigrations": false
+  },
+  "postcheck": {
+    "status": "PASS",
+    "nextVersion": "16.4.3",
+    "productionDatabaseUnchanged": true,
+    "rowsAndSchemaAndSequencesMatch": true,
+    "protectedConfigurationUnchanged": true,
+    "blueRoomPidUnchanged": true,
+    "postgresPidUnchanged": true,
+    "backupTimersActive": true,
+    "latestBackupResult": "success",
+    "travelwiseRestarts": 0,
+    "startupVersionInJournal": "16.4.3",
+    "journalInvocationId": "b8f8e0632a774db296f87af53b905738",
+    "journalErrorIndicators": 0,
+    "http": {
+      "travelwise": 200,
+      "blueRoom": 200
+    },
+    "rollbackReady": true,
+    "switchStartUtc": "2026-10-25T07:04:09Z",
+    "switchReadyUtc": "2026-10-25T07:04:12Z",
+    "verificationUtc": "2026-10-25T07:04:46.892069+00:00"
+  },
+  "resources": {
+    "memoryCurrentBytes": "104697856",
+    "memoryHighBytes": 469762048,
+    "memoryMaxBytes": 536870912,
+    "uptime": "15:04:46 up 2 days, 13:53,  0 users,  load average: 3.23, 3.14, 3.02",
+    "memory": "total        used        free      shared  buff/cache   available\nMem:            3911         432        1190          45        2289        3146\nSwap:           1023           0        1023",
+    "disk": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        20G  8.5G   11G  46% /"
+  },
+  "rollback": {
+    "script": "/srv/travelwise/hotfix-20261025/rollback.sh",
+    "release": "/srv/travelwise/releases/f2c85d1a8a86e522085f1ef3e53b240d7b56c212",
+    "oldRuntimePreserved": true,
+    "rollbackExercisedSuccessfully": true,
+    "requiresDatabaseRestore": false
+  },
+  "boundaries": {
+    "v11Published": false,
+    "migration0007Run": false,
+    "blueRoomModified": false,
+    "nginxModified": false,
+    "sshModified": false,
+    "firewallModified": false,
+    "backupConfigurationModified": false,
+    "productionBusinessCodeEdited": false,
+    "remotePush": false
+  },
+  "gates": {
+    "SECURITY_HOTFIX_DEPLOYMENT": "PASS",
+    "NEXTJS_PRODUCTION_VERSION": "16.4.3",
+    "V1_PRODUCTION_SMOKE": "PASS",
+    "PRODUCTION_DATABASE_UNCHANGED": "YES",
+    "BLUE_ROOM_HEALTH": "PASS",
+    "ROLLBACK_READY": "YES"
+  }
+}
