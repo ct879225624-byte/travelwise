@@ -1,3 +1,15 @@
+# TravelWise V1 紧急安全补丁（2026-10-25，验收完成）
+
+- 隔离 worktree：`D:/Codex/work/travelwise-security-next-16.4.3`；分支 `codex/security-next-16.4.3`，从正式应用基线 `f2c85d1` 建立。
+- 线上仅只读核实当前 release 与版本：Next.js 16.4.0、React/React DOM 19.3.0、sharp 0.35.5。未改 VPS、SSH 配置、nginx、Blue Room、R2、正式数据库或数据；未 push、未部署。
+- 最小依赖补丁：Next/eslint-config-next 16.4.3、Zod 4.6.7；React/sharp 保留兼容且已核实的版本。仅必要依赖及验收脚本，无业务重构或迁移。
+- 最终通过：lint/typecheck/38 单元/25 项 PostgreSQL 17 集成；Windows 及 Ubuntu 22.04 x64、Node 24.21.0 原生 build；完整生产模式数据库 E2E 67 PASS / 5 既有重复截图 SKIP；最终 Linux 包解包后 16/16 桌面/移动 smoke 及 PNG/JPEG/WebP/AVIF/SVG 策略。
+- 依赖补丁 `8c15ae20af85e10270341625b7e69b49a3d84628`；发布源提交 `5fd7f31c37ede0f0a9f077a2837a29bc2350f155`。包位于 `D:/Codex/outputs/travelwise-linux-x64-security-5fd7f31c37ede0f0a9f077a2837a29bc2350f155.tar.gz`；SHA-256 `e16a8f3f61541f0bf7d9aa18b04a934c7a2ec5c79447f16a87cd72e8860f7df6`。
+- 开发模式两轮偶发交互失败已如实记入报告；不改业务断言、不加 retry，以完整生产模式矩阵核验实际发布行为。R2 只读复核、不执行新增对象往返；开发工具链 4 moderate 不进入 standalone。
+- 日志与测试库状态保存在被忽略的 `.cache/security/`；Linux 构建/验收副本在 WSL `/home/ct879/codex-security-next-16.4.3/`。不删除恢复证据，不重新初始化测试库。
+- 依赖提交已同步到 V1.1（`47f1f2c`），45 单元 / 27 PG17 集成 / check / build / 6 生产模式管理入口 E2E 通过。V1.1-A 维持 PASS，V1.1-B 维持 BLOCKED；没有真实 AI 请求或 Mock 通关。
+- 完整报告：`docs/operations/security-patch-2026-10-25.md`；证据摘要：`docs/operations/security-patch-evidence.json`。`SECURITY_PATCH_GATE=PASS`，`PRODUCTION_PATCH_READY=YES`，`V1_REGRESSION=PASS`，`PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。交付后停止，不 push / 部署 / AI 接入 / V1.1-C。
+
 # TravelWise Phase 6B-0 预检完成（2026-10-20，等待 Owner 只读 SSH 授权）
 
 - 冻结 HEAD：`15f29c2dcfccad6a69735074ee84676b1f55cfd0`，工作区在预检前 clean；本轮只新增预检文档，未改代码、未 push、未部署。

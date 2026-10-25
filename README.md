@@ -13,6 +13,8 @@ TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Pha
 
 版本已写入 `package.json` 和 `package-lock.json`，安装环境要求 Node.js 24.x。
 
+V1 紧急安全补丁的测试结果、Linux 发布包摘要及未来热修复 / 回滚方案见 [安全验收报告](./docs/operations/security-patch-2026-10-25.md)。本分支不包含 V1.1 功能，也不自动部署。
+
 ## Windows 开发启动
 
 在 PowerShell 中：
