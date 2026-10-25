@@ -4,11 +4,11 @@ TravelWise 是一个面向个人使用的旅行优惠情报与决策平台。Pha
 
 ## 技术栈
 
-- Next.js 16.4.0 / App Router / React 19.3.0
+- Next.js 16.4.3 / App Router / React 19.3.0
 - TypeScript 6.0.3 strict mode
 - Tailwind CSS 4.3.3，使用 shadcn/ui 的项目约定
 - PostgreSQL 17.11（Windows EDB 安装器）+ Drizzle ORM 0.45.4 / drizzle-kit 0.31.11
-- Zod 4.6.5、Vitest 5.0.3、Playwright 1.64.0
+- Zod 4.6.7、Vitest 5.0.3、Playwright 1.64.0
 - Auth.js `next-auth@5.0.0-beta.32` Credentials Provider、bcryptjs 12 rounds
 
 版本已写入 `package.json` 和 `package-lock.json`，安装环境要求 Node.js 24.x。

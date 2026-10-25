@@ -1,3 +1,12 @@
+# TravelWise V1 紧急安全补丁同步（2026-10-25）
+
+- 独立安全 worktree / 分支 `codex/security-next-16.4.3` 从生产 `f2c85d1` 建立；依赖提交 `8c15ae20af85e10270341625b7e69b49a3d84628`，Linux 发布源 `5fd7f31c37ede0f0a9f077a2837a29bc2350f155`。V1.1 功能未进入生产补丁。
+- 安全验收 PASS：lint/typecheck、38 unit、25 PG17 integration、67 完整生产模式 DB E2E（5 既有重复截图 SKIP）、Windows/Linux build、最终 Linux x64 包解包后 16 smoke 及四种图片编解码/优化。报告位于安全 worktree 的 `docs/operations/security-patch-2026-10-25.md`。
+- 本分支只 cherry-pick 依赖补丁，提交 `47f1f2cf8d001bff89c68521d451bf9734caf599`：Next/eslint-config-next 16.4.3、Zod 4.6.7；React/React DOM 19.3.0、sharp 0.35.5 不变。没有合并安全分支的测试辅助代码或改动 V1.1 业务代码。
+- 同步后本分支 check（lint/typecheck/45 unit/迁移检查）、27 PG17 integration、build、6 个生产模式 V1.1 管理入口桌面/移动 E2E 全通过。测试只使用本次新建的隔离数据库。生产依赖 audit 0；DrizzleKit 的开发 esbuild 链 4 moderate 保留，未强制批量升级。
+- `TRAVELWISE_V1_1_A_GATE=PASS`；`TRAVELWISE_V1_1_B_GATE=BLOCKED`，真实模型凭据问题未变化，没有以 Mock 结果通关。
+- `SECURITY_PATCH_GATE=PASS`；`PRODUCTION_PATCH_READY=YES`；`PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。未 push、未部署、未修改 VPS / Blue Room / nginx / SSH / 正式数据库或数据；四份原有未跟踪运维文档保留。
+
 # TravelWise V1.1 开发状态（2026-10-24，分支 `codex/v1.1`）
 
 - 从实际 HEAD `f2c85d1` 建立开发分支；未 push、未部署、未修改生产数据库，保留原有 Phase 6B 未跟踪运维文档。
