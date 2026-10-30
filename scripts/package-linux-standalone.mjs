@@ -1,0 +1,25 @@
+import { createHash } from "node:crypto";
+import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+
+const root = process.cwd();
+const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const outputRoot = path.resolve(process.env.RELEASE_OUTPUT_DIR ?? "D:/Codex/outputs");
+const packageName = `travelwise-v1.2-linux-x64-${sha.slice(0, 12)}`;
+const packageDir = path.join(outputRoot, packageName);
+const archive = path.join(outputRoot, `${packageName}.tar.gz`);
+const standalone = path.join(root, ".next", "standalone");
+if (!(await stat(path.join(standalone, "server.js")).catch(() => null))) throw new Error("Run npm run build before packaging");
+await mkdir(outputRoot, { recursive: true });
+await rm(packageDir, { recursive: true, force: true }); await rm(archive, { force: true }); await rm(`${archive}.sha256`, { force: true });
+await cp(standalone, packageDir, { recursive: true });
+await cp(path.join(root, ".next", "static"), path.join(packageDir, ".next", "static"), { recursive: true });
+if (await stat(path.join(root, "public")).catch(() => null)) await cp(path.join(root, "public"), path.join(packageDir, "public"), { recursive: true });
+for (const entry of [".env", ".env.local", ".env.production", ".env.production.local", ".private-evidence", "docs", "tests", "src", "scripts", ".cache", "PROJECT_STATUS.md", "PROJECT_STATUS_FOR_REVIEW.md", "CLOUD_HANDOFF.md", "GITHUB_UPLOAD_READINESS.md", "AGENTS.md"]) await rm(path.join(packageDir, entry), { recursive: true, force: true });
+const manifest = { packageName, target: "linux-x64", nodeRange: ">=24.0.0 <25", nextVersion: "16.4.3", gitSha: sha, createdAt: new Date().toISOString(), excludesPrivateEvidence: true, excludesEnvironmentFiles: true };
+await writeFile(path.join(packageDir, "RELEASE_MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
+execFileSync("tar", ["-czf", archive, "-C", outputRoot, packageName], { stdio: "inherit" });
+const archiveSha256 = createHash("sha256").update(await readFile(archive)).digest("hex");
+await writeFile(`${archive}.sha256`, `${archiveSha256}  ${path.basename(archive)}\n`, { flag: "wx" });
+console.log(JSON.stringify({ archive, archiveSha256, packageName, gitSha: sha, hasServer: true, environmentFilesExcluded: true, privateEvidenceExcluded: true }));

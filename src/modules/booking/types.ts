@@ -25,7 +25,7 @@ export const bookingQuoteInputSchema = z.object({
   channel: nonEmpty(120), currency: z.string().trim().regex(/^[A-Z]{3}$/).default("CNY"),
   originalPrice: minorAmountSchema, taxes: minorAmountSchema.default("0.00"), fees: minorAmountSchema.default("0.00"), discount: minorAmountSchema.default("0.00"),
   pointsUsed: pointsSchema.default("0"), pointsEarned: pointsSchema.nullable().optional(), pointValue: pointValueSchema.nullable().optional(),
-  quotedAt: dateTime, sourceUrl: z.string().trim().url().max(2000).nullable().optional(), evidencePath: z.string().max(500).nullable().optional(), evidenceMime: z.string().max(80).nullable().optional(), evidenceSize: z.number().int().positive().max(4 * 1024 * 1024).nullable().optional(),
+  quotedAt: dateTime, sourceUrl: z.string().trim().url().max(2000).nullable().optional(), evidencePath: z.string().max(500).nullable().optional(), evidenceMime: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]).nullable().optional(), evidenceSize: z.number().int().positive().max(4 * 1024 * 1024).nullable().optional(),
   roomType: nonEmpty(160), breakfast: nonEmpty(160), cancellationPolicy: nonEmpty(500), checkIn: dateTime, checkOut: dateTime, guests: z.number().int().min(1).max(20),
   discountLabel: z.string().trim().max(160).nullable().optional(), confirmedBenefits: z.array(z.string().trim().min(1).max(160)).max(30).default([]), notes: z.string().max(2000).nullable().optional(), idempotencyKey: z.string().trim().min(1).max(160).optional(),
 }).superRefine((value, ctx) => {
