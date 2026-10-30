@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The development overlay button can cover the fixed mobile navigation in
+  // automated viewport checks. Errors remain visible in the server output.
+  devIndicators: false,
   experimental: { agentUpgrade: false },
   output: "standalone",
   async headers() {

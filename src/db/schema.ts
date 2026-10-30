@@ -235,6 +235,48 @@ export const personalReminders = pgTable("personal_reminders", {
   check("reminder_snooze", sql`(${t.status} = 'snoozed') = (${t.snoozedUntil} IS NOT NULL)`),
 ]);
 
+// V1.2 private hotel booking decision data. Every row carries owner_id so
+// quote history and private evidence cannot cross tenant boundaries.
+export const bookingPlans = pgTable("booking_plans", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id),
+  hotelName: text("hotel_name").notNull(), city: text("city").notNull(),
+  checkIn: instant("check_in").notNull(), checkOut: instant("check_out").notNull(),
+  roomType: text("room_type").notNull(), guests: integer("guests").notNull(),
+  breakfast: text("breakfast").notNull(), cancellationPolicy: text("cancellation_policy").notNull(),
+  currency: text("currency").notNull().default("CNY"), status: text("status").notNull().default("watching"),
+  targetPriceMinor: bigint("target_price_minor", { mode: "bigint" }), plannedBookAt: instant("planned_book_at"),
+  nextCheckAt: instant("next_check_at"), notes: text("notes"), idempotencyKey: text("idempotency_key").notNull(),
+  bookedAt: instant("booked_at"), actualBookedMinor: bigint("actual_booked_minor", { mode: "bigint" }), actualBookedCurrency: text("actual_booked_currency"), bookedQuoteId: uuid("booked_quote_id"),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [
+  unique("booking_plan_owner_key").on(t.ownerId, t.idempotencyKey),
+  check("booking_plan_status", sql`${t.status} IN ('watching', 'draft', 'booked', 'abandoned', 'cancelled')`),
+  check("booking_plan_guests", sql`${t.guests} BETWEEN 1 AND 20`),
+  check("booking_plan_dates", sql`${t.checkOut} > ${t.checkIn}`),
+  check("booking_plan_money", sql`${t.targetPriceMinor} IS NULL OR ${t.targetPriceMinor} >= 0`),
+  index("booking_plan_owner_next_check").on(t.ownerId, t.status, t.nextCheckAt),
+]);
+
+export const bookingQuotes = pgTable("booking_quotes", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), bookingPlanId: uuid("booking_plan_id").notNull().references(() => bookingPlans.id),
+  channel: text("channel").notNull(), currency: text("currency").notNull().default("CNY"),
+  originalPriceMinor: bigint("original_price_minor", { mode: "bigint" }).notNull(), taxesMinor: bigint("taxes_minor", { mode: "bigint" }).notNull().default(sql`0`),
+  feesMinor: bigint("fees_minor", { mode: "bigint" }).notNull().default(sql`0`), discountMinor: bigint("discount_minor", { mode: "bigint" }).notNull().default(sql`0`),
+  pointsUsed: bigint("points_used", { mode: "bigint" }).notNull().default(sql`0`), pointsEarned: bigint("points_earned", { mode: "bigint" }), pointValueMicros: bigint("point_value_micros", { mode: "bigint" }),
+  quotedAt: instant("quoted_at").notNull(), sourceUrl: text("source_url"), evidencePath: text("evidence_path"), evidenceMime: text("evidence_mime"), evidenceSize: integer("evidence_size"),
+  roomType: text("room_type").notNull(), breakfast: text("breakfast").notNull(), cancellationPolicy: text("cancellation_policy").notNull(),
+  checkIn: instant("check_in").notNull(), checkOut: instant("check_out").notNull(), guests: integer("guests").notNull(),
+  discountLabel: text("discount_label"), confirmedBenefits: jsonb("confirmed_benefits").$type<string[]>().notNull().default([]), notes: text("notes"), idempotencyKey: text("idempotency_key").notNull(),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [
+  unique("booking_quote_owner_key").on(t.ownerId, t.idempotencyKey),
+  check("booking_quote_money", sql`${t.originalPriceMinor} >= 0 AND ${t.taxesMinor} >= 0 AND ${t.feesMinor} >= 0 AND ${t.discountMinor} >= 0`),
+  check("booking_quote_points", sql`${t.pointsUsed} >= 0 AND (${t.pointsEarned} IS NULL OR ${t.pointsEarned} >= 0) AND (${t.pointValueMicros} IS NULL OR ${t.pointValueMicros} >= 0)`),
+  check("booking_quote_evidence", sql`${t.evidencePath} IS NULL OR (${t.evidenceMime} IS NOT NULL AND ${t.evidenceSize} IS NOT NULL AND ${t.evidenceSize} > 0 AND ${t.evidenceSize} <= 4194304)`),
+  check("booking_quote_guests", sql`${t.guests} BETWEEN 1 AND 20`),
+  index("booking_quote_plan_time").on(t.bookingPlanId, t.quotedAt), index("booking_quote_owner_channel").on(t.ownerId, t.channel, t.quotedAt),
+]);
+
 export const rewardRecords = pgTable("reward_records", {
   id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), walletId: uuid("wallet_id"), actionId: uuid("action_id"),
   kind: rewardRecordKind("kind").notNull(), type: rewardRecordType("type").notNull(), points: bigint("points", { mode: "bigint" }),

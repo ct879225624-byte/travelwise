@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type Database } from "@/db/client";
-import { actions, actionTasks, auditLogs, evidence, opportunityProfiles, owners, personalReminders, pointBatches, programs, promotionEvidence, promotionRules, promotions, ruleVersions, savedScenarios, wallets } from "@/db/schema";
+import { actions, actionTasks, auditLogs, bookingPlans, bookingQuotes, evidence, opportunityProfiles, owners, personalReminders, pointBatches, programs, promotionEvidence, promotionRules, promotions, ruleVersions, savedScenarios, wallets } from "@/db/schema";
 import { requireOwner } from "./auth";
 import { evaluateOpportunity, isCurrent, isFormal, officialSources, opportunityFactsSchema, opportunityRuleSchema, rankOpportunity, sortOpportunities, type Opportunity, type OpportunityFacts } from "./opportunity-model";
 import { calculateOpportunityValue } from "./opportunity-value";
@@ -20,6 +20,8 @@ async function readEngine(tx: Tx, ownerId: string, now: Date) {
   const mineBatches = await tx.select().from(pointBatches).where(eq(pointBatches.ownerId, ownerId));
   const mineTasks = await tx.select().from(actionTasks).where(eq(actionTasks.ownerId, ownerId));
   const mineProfiles = await tx.select().from(opportunityProfiles).where(eq(opportunityProfiles.ownerId, ownerId));
+  const mineBookingPlans = await tx.select().from(bookingPlans).where(eq(bookingPlans.ownerId, ownerId));
+  const mineBookingQuotes = mineBookingPlans.length ? await tx.select().from(bookingQuotes).where(eq(bookingQuotes.ownerId, ownerId)) : [];
   const scenarios = await tx.select().from(savedScenarios).where(eq(savedScenarios.ownerId, ownerId));
   const candidates = await tx.select({ promotion: promotions, program: programs }).from(promotions).innerJoin(programs, eq(promotions.programId, programs.id)).where(and(eq(promotions.publicationStatus, "published"), eq(promotions.isDemo, false), eq(promotions.verificationStatus, "official_verified")));
   const ids = candidates.map(({ promotion }) => promotion.id);
@@ -60,7 +62,7 @@ async function readEngine(tx: Tx, ownerId: string, now: Date) {
     const item: Opportunity = { id: p.id, title: p.title, slug: p.slug, programId: p.programId, programName: program.name, fingerprint: hash, enrolled: facts.enrolled, ...evaluation, reasons: [wallet ? `你已登记${program.name}${wallet.membershipTier ? ` · ${wallet.membershipTier}` : ""}` : "你已保存该活动的参与记录", ...(facts.enrolled ? ["已登记报名或参与状态"] : [])], ruleChanged: changed, deadline: new Date(Math.min(...deadlines.map((d) => d.getTime()))), timeZone: p.timeZone, nextStep, href: `/discover/${p.slug}`, sources: officialSources(pSources).map((s) => ({ id: s.id, label: s.sourceLabel, url: s.sourceUrl! })), rules: pRules.map((r) => ({ id: r.id, version: r.version })), value, score: 0, scoreReasons: [] };
     Object.assign(item, rankOpportunity(item, Boolean(wallet), now)); opportunities.push(item);
   }
-  return { opportunities: sortOpportunities(opportunities), drafts: generateReminders({ opportunities, promotions: formal, actions: mineActions, batches: mineBatches, tasks: mineTasks, now }), profiles: mineProfiles };
+  return { opportunities: sortOpportunities(opportunities), drafts: generateReminders({ opportunities, promotions: formal, actions: mineActions, batches: mineBatches, tasks: mineTasks, bookings: mineBookingPlans.map((plan) => ({ plan, quotes: mineBookingQuotes.filter((quote) => quote.bookingPlanId === plan.id) })), now }), profiles: mineProfiles };
 }
 
 export async function personalOpportunityEngine(now = new Date()) {

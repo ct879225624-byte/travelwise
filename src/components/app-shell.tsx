@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { BookOpen, Calculator, Compass, Heart, PlaneTakeoff, Search, Shield } from "lucide-react";
+import { BedDouble, BookOpen, Calculator, Compass, Heart, PlaneTakeoff, Search, Shield } from "lucide-react";
 import { cn } from "@/shared/utils";
 
 const navItems = [
   { href: "/discover", label: "发现", icon: Compass },
   { href: "/guides", label: "攻略", icon: BookOpen },
   { href: "/calculate", label: "计算", icon: Calculator },
+  { href: "/booking", label: "预订", icon: BedDouble },
   { href: "/me", label: "我的", icon: Heart },
 ];
 
@@ -35,7 +36,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
       <a href="#main-content" className="focus-ring sr-only z-30 rounded-lg bg-surface px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">跳到正文</a>
       <main id="main-content" className="pb-24 lg:pb-0">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-md lg:hidden" aria-label="移动端主导航">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-5">
           {navItems.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} className={cn("focus-ring flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold text-muted", "hover:text-brand")}>
               <Icon size={18} />{label}
