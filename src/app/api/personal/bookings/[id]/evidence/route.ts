@@ -1,9 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextRequest } from "next/server";
 import { getBookingPlan } from "@/modules/booking/service";
+import { withEvidenceBackupLock, writeEvidenceFile } from "@/modules/booking/evidence-storage";
 import { requireOwner } from "@/modules/personal/auth";
 import { apiError, ownerApi, privateJson } from "../../../_shared";
 
@@ -25,8 +24,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (item.size <= 0 || item.size > 4 * 1024 * 1024) return privateJson({ error: "截图大小必须在 1B 至 4MB 之间" }, { status: 400 });
     const bytes = new Uint8Array(await item.arrayBuffer());
     if (!contentMatches(item.type, bytes)) return privateJson({ error: "截图内容与声明格式不一致或图片结构无效" }, { status: 400 });
-    const relative = path.join(".private-evidence", owner.id, `${randomUUID()}.${ext}`); const absolute = path.join(process.cwd(), relative);
-    await mkdir(path.dirname(absolute), { recursive: true }); await writeFile(absolute, bytes, { flag: "wx" });
-    return privateJson({ path: relative.replaceAll("\\", "/"), mime: item.type, size: item.size });
+    const relative = `.private-evidence/${owner.id}/${randomUUID()}.${ext}`;
+    const stored = await withEvidenceBackupLock(() => writeEvidenceFile(owner.id, relative, bytes));
+    return privateJson({ path: stored.path, mime: item.type, size: stored.size });
   } catch (error) { return apiError(error); }
 }
