@@ -3,7 +3,8 @@ import type { OfferQuote } from "@/modules/decision";
 import { formatMicros, formatMinor, moneyToMicros, pointsValue } from "@/modules/decision/math";
 import type { bookingQuotes, bookingPlans } from "@/db/schema";
 
-export type BookingQuoteRow = typeof bookingQuotes.$inferSelect;
+type StoredBookingQuoteRow = typeof bookingQuotes.$inferSelect;
+export type BookingQuoteRow = Omit<StoredBookingQuoteRow, "importId" | "hotelKey" | "bedType" | "taxesIncluded" | "feesIncluded" | "paymentType" | "accessScope" | "comparabilityKey" | "comparabilityStatus"> & Partial<Pick<StoredBookingQuoteRow, "importId" | "hotelKey" | "bedType" | "taxesIncluded" | "feesIncluded" | "paymentType" | "accessScope" | "comparabilityKey" | "comparabilityStatus">>;
 export type BookingPlanRow = typeof bookingPlans.$inferSelect;
 
 export type BookingComparison = {
@@ -21,6 +22,8 @@ function asOffer(quote: BookingQuoteRow): OfferQuote {
 }
 
 export function sameBookingConditions(a: BookingQuoteRow, b: BookingQuoteRow) {
+  if (a.comparabilityStatus === "strict" || b.comparabilityStatus === "strict") return a.comparabilityStatus === "strict" && b.comparabilityStatus === "strict" && Boolean(a.comparabilityKey) && a.comparabilityKey === b.comparabilityKey;
+  if (a.comparabilityStatus === "partial" || a.comparabilityStatus === "insufficient" || b.comparabilityStatus === "partial" || b.comparabilityStatus === "insufficient") return false;
   return a.currency === b.currency && a.roomType === b.roomType && a.breakfast === b.breakfast && a.cancellationPolicy === b.cancellationPolicy && a.checkIn.getTime() === b.checkIn.getTime() && a.checkOut.getTime() === b.checkOut.getTime() && a.guests === b.guests;
 }
 
@@ -29,7 +32,7 @@ export function compareBookingQuotes(rows: BookingQuoteRow[]): BookingComparison
   const first = rows[0];
   const comparable = rows.every((q) => sameBookingConditions(first, q));
   const reasons: string[] = [];
-  if (!comparable) reasons.push("报价的入住日期、房型、入住人数、早餐或退改条件不完全一致，不能视为等价方案");
+  if (!comparable) reasons.push("报价的酒店身份、入住条件、房型、早餐、税费、退改或支付条件不完全一致，不能视为等价方案");
   const values = rows.map((q) => q.pointValueMicros).filter((v): v is bigint => v !== null);
   const commonValue = values.length === rows.length && values.every((v) => v === values[0]) ? values[0] : null;
   if (!commonValue) reasons.push("积分估值未统一确认；有效成本只能显示为未知或按不同假设分别阅读");

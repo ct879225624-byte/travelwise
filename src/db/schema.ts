@@ -257,8 +257,21 @@ export const bookingPlans = pgTable("booking_plans", {
   index("booking_plan_owner_next_check").on(t.ownerId, t.status, t.nextCheckAt),
 ]);
 
+export const bookingQuoteImports = pgTable("booking_quote_imports", {
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id),
+  bookingPlanId: uuid("booking_plan_id").references(() => bookingPlans.id),
+  inputType: text("input_type").notNull(), rawText: text("raw_text").notNull(), sourceUrl: text("source_url"),
+  parseVersion: text("parse_version").notNull(), parsedFields: jsonb("parsed_fields").$type<Record<string, unknown>>().notNull().default({}),
+  uncertainFields: jsonb("uncertain_fields").$type<string[]>().notNull().default([]), manualRevisions: jsonb("manual_revisions").$type<string[]>().notNull().default([]),
+  status: text("status").notNull().default("draft"), reviewedAt: instant("reviewed_at"), createdAt: createdAt(), updatedAt: updatedAt(),
+}, (t) => [
+  check("booking_quote_import_type", sql`${t.inputType} IN ('text', 'csv', 'structured')`),
+  check("booking_quote_import_status", sql`${t.status} IN ('draft', 'saved', 'deleted')`),
+  index("booking_quote_import_owner_created").on(t.ownerId, t.createdAt),
+]);
+
 export const bookingQuotes = pgTable("booking_quotes", {
-  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), bookingPlanId: uuid("booking_plan_id").notNull().references(() => bookingPlans.id),
+  id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), bookingPlanId: uuid("booking_plan_id").notNull().references(() => bookingPlans.id), importId: uuid("import_id").references(() => bookingQuoteImports.id),
   channel: text("channel").notNull(), currency: text("currency").notNull().default("CNY"),
   originalPriceMinor: bigint("original_price_minor", { mode: "bigint" }).notNull(), taxesMinor: bigint("taxes_minor", { mode: "bigint" }).notNull().default(sql`0`),
   feesMinor: bigint("fees_minor", { mode: "bigint" }).notNull().default(sql`0`), discountMinor: bigint("discount_minor", { mode: "bigint" }).notNull().default(sql`0`),
@@ -266,12 +279,18 @@ export const bookingQuotes = pgTable("booking_quotes", {
   quotedAt: instant("quoted_at").notNull(), sourceUrl: text("source_url"), evidencePath: text("evidence_path"), evidenceMime: text("evidence_mime"), evidenceSize: integer("evidence_size"),
   roomType: text("room_type").notNull(), breakfast: text("breakfast").notNull(), cancellationPolicy: text("cancellation_policy").notNull(),
   checkIn: instant("check_in").notNull(), checkOut: instant("check_out").notNull(), guests: integer("guests").notNull(),
+  hotelKey: text("hotel_key"), bedType: text("bed_type"), taxesIncluded: boolean("taxes_included"), feesIncluded: boolean("fees_included"),
+  paymentType: text("payment_type").notNull().default("unknown"), accessScope: text("access_scope").notNull().default("unknown"),
+  comparabilityKey: text("comparability_key"), comparabilityStatus: text("comparability_status").notNull().default("legacy"),
   discountLabel: text("discount_label"), confirmedBenefits: jsonb("confirmed_benefits").$type<string[]>().notNull().default([]), notes: text("notes"), idempotencyKey: text("idempotency_key").notNull(),
   createdAt: createdAt(), updatedAt: updatedAt(),
 }, (t) => [
   unique("booking_quote_owner_key").on(t.ownerId, t.idempotencyKey),
   check("booking_quote_money", sql`${t.originalPriceMinor} >= 0 AND ${t.taxesMinor} >= 0 AND ${t.feesMinor} >= 0 AND ${t.discountMinor} >= 0`),
   check("booking_quote_points", sql`${t.pointsUsed} >= 0 AND (${t.pointsEarned} IS NULL OR ${t.pointsEarned} >= 0) AND (${t.pointValueMicros} IS NULL OR ${t.pointValueMicros} >= 0)`),
+  check("booking_quote_payment_type", sql`${t.paymentType} IN ('prepay', 'pay-at-hotel', 'guarantee', 'unknown')`),
+  check("booking_quote_access_scope", sql`${t.accessScope} IN ('public', 'member', 'coupon', 'corporate', 'unknown')`),
+  check("booking_quote_comparability_status", sql`${t.comparabilityStatus} IN ('legacy', 'strict', 'partial', 'insufficient')`),
   check("booking_quote_evidence", sql`${t.evidencePath} IS NULL OR (${t.evidenceMime} IS NOT NULL AND ${t.evidenceSize} IS NOT NULL AND ${t.evidenceSize} > 0 AND ${t.evidenceSize} <= 4194304)`),
   check("booking_quote_guests", sql`${t.guests} BETWEEN 1 AND 20`),
   index("booking_quote_plan_time").on(t.bookingPlanId, t.quotedAt), index("booking_quote_owner_channel").on(t.ownerId, t.channel, t.quotedAt),

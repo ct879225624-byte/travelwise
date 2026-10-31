@@ -27,6 +27,10 @@ export const bookingQuoteInputSchema = z.object({
   pointsUsed: pointsSchema.default("0"), pointsEarned: pointsSchema.nullable().optional(), pointValue: pointValueSchema.nullable().optional(),
   quotedAt: dateTime, sourceUrl: z.string().trim().url().max(2000).nullable().optional(), evidencePath: z.string().max(500).nullable().optional(), evidenceMime: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]).nullable().optional(), evidenceSize: z.number().int().positive().max(4 * 1024 * 1024).nullable().optional(),
   roomType: nonEmpty(160), breakfast: nonEmpty(160), cancellationPolicy: nonEmpty(500), checkIn: dateTime, checkOut: dateTime, guests: z.number().int().min(1).max(20),
+  importId: z.string().uuid().nullable().optional(), hotelKey: z.string().trim().max(240).nullable().optional(), bedType: z.string().trim().max(120).nullable().optional(),
+  taxesIncluded: z.boolean().nullable().optional(), feesIncluded: z.boolean().nullable().optional(), paymentType: z.enum(["prepay", "pay-at-hotel", "guarantee", "unknown"]).default("unknown"),
+  accessScope: z.enum(["public", "member", "coupon", "corporate", "unknown"]).default("unknown"), comparabilityKey: z.string().trim().max(128).nullable().optional(),
+  comparabilityStatus: z.enum(["legacy", "strict", "partial", "insufficient"]).default("legacy"),
   discountLabel: z.string().trim().max(160).nullable().optional(), confirmedBenefits: z.array(z.string().trim().min(1).max(160)).max(30).default([]), notes: z.string().max(2000).nullable().optional(), idempotencyKey: z.string().trim().min(1).max(160).optional(),
 }).superRefine((value, ctx) => {
   if (new Date(value.checkOut) <= new Date(value.checkIn)) ctx.addIssue({ code: "custom", path: ["checkOut"], message: "离店时间必须晚于入住时间" });
