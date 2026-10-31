@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { chmod, cp, lstat, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, cp, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import os from "node:os";
 import postgres from "postgres";
 
 const LOGICAL_ROOT = ".private-evidence";
@@ -86,6 +87,50 @@ function databaseEnv(value) {
 function pgTool(name) {
   const executable = process.platform === "win32" ? `${name}.exe` : name;
   return process.env.PG_BIN ? path.join(process.env.PG_BIN, executable) : executable;
+}
+
+function r2Config() {
+  const bucket = process.env.TRAVELWISE_PRIVATE_EVIDENCE_R2_BUCKET ?? process.env.R2_BUCKET;
+  const endpoint = process.env.TRAVELWISE_PRIVATE_EVIDENCE_R2_ENDPOINT ?? process.env.R2_ENDPOINT;
+  const prefix = process.env.TRAVELWISE_PRIVATE_EVIDENCE_R2_PREFIX;
+  if (!bucket && !endpoint && !prefix) return null;
+  if (!bucket || !endpoint || !prefix) throw new Error("Private evidence R2 configuration is incomplete.");
+  if (!/^[A-Za-z0-9._/-]+$/.test(prefix) || prefix === "travelwise-prod" || prefix.startsWith("travelwise-prod/")) throw new Error("Private evidence R2 prefix is invalid or shared with database backups.");
+  return { bucket, endpoint, prefix, region: process.env.AWS_DEFAULT_REGION ?? "auto" };
+}
+
+function aws(args, config) {
+  return execFileSync(process.env.AWS_BIN ?? "aws", ["--endpoint-url", config.endpoint, "--region", config.region, ...args], { env: process.env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+async function uploadR2(target, backupId, config) {
+  if (!config) {
+    if (production) throw new Error("Private evidence R2 configuration is required in production.");
+    return null;
+  }
+  const files = await walk(target);
+  const uploaded = [];
+  const temporary = await mkdtemp(path.join(os.tmpdir(), "travelwise-private-evidence-r2-"));
+  try {
+    for (const file of files) {
+      const key = `${config.prefix.replace(/\/$/, "")}/${backupId}/${file.relative}`;
+      const object = `s3://${config.bucket}/${key}`;
+      aws(["s3", "cp", file.absolute, object, "--only-show-errors"], config);
+      uploaded.push(key);
+      const remoteSize = aws(["s3api", "head-object", "--bucket", config.bucket, "--key", key, "--query", "ContentLength", "--output", "text"], config).trim();
+      if (remoteSize !== String(file.size)) throw new Error(`R2 object size mismatch for ${key}.`);
+      const downloaded = path.join(temporary, path.basename(file.absolute));
+      aws(["s3", "cp", object, downloaded, "--only-show-errors"], config);
+      const downloadedHash = createHash("sha256").update(await readFile(downloaded)).digest("hex");
+      if (downloadedHash !== file.sha256) throw new Error(`R2 object SHA-256 mismatch for ${key}.`);
+    }
+    return { bucket: config.bucket, prefix: `${config.prefix.replace(/\/$/, "")}/${backupId}`, objectCount: uploaded.length };
+  } catch {
+    for (const key of uploaded) await Promise.resolve().then(() => aws(["s3api", "delete-object", "--bucket", config.bucket, "--key", key], config)).catch(() => undefined);
+    throw new Error("Private evidence R2 upload or verification failed; no backup was recorded.");
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
 }
 
 function createDatabaseDump(file, databaseUrl) {
@@ -175,8 +220,9 @@ async function run() {
       files: entries.map(({ relative, size, sha256 }) => ({ relative, size, sha256 })),
     };
     await writeFile(path.join(target, "MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx", mode: 0o600 });
+    const r2 = await uploadR2(target, stamp, r2Config());
     await prune(destination);
-    console.log(JSON.stringify({ status: "PASS", target, backupId: stamp, consistent, fileCount: entries.length, totalBytes, databaseReferenceCount: refs.length, databaseSha256: databaseWithDigest?.sha256 ?? null, missing: missing.length, mismatched: mismatched.length, orphaned: orphaned.length }));
+    console.log(JSON.stringify({ status: "PASS", target, backupId: stamp, consistent, fileCount: entries.length, totalBytes, databaseReferenceCount: refs.length, databaseSha256: databaseWithDigest?.sha256 ?? null, missing: missing.length, mismatched: mismatched.length, orphaned: orphaned.length, r2 }));
   } catch (error) {
     await rm(target, { recursive: true, force: true });
     throw error;
