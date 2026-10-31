@@ -108,7 +108,7 @@ async function uploadR2(target, backupId, config) {
     if (production) throw new Error("Private evidence R2 configuration is required in production.");
     return null;
   }
-  const files = await walk(target);
+  const files = await Promise.all((await walk(target)).map(async (file) => ({ ...file, ...(await digest(file)) })));
   const uploaded = [];
   const temporary = await mkdtemp(path.join(os.tmpdir(), "travelwise-private-evidence-r2-"));
   try {
