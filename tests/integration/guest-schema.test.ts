@@ -13,8 +13,8 @@ describe("guest owner kind and analytics schema", () => {
   beforeAll(async () => { client = postgres(requireTestDatabaseUrl(), { max: 4, connect_timeout: 5, onnotice: () => {} }); db = drizzle(client, { schema: s }); await migrate(db, { migrationsFolder: "./drizzle" }); });
   afterAll(async () => { if (client) { await client`TRUNCATE owners, analytics_events CASCADE`.catch(() => {}); await client.end(); } });
   it("rejects guest without expiry and owner with expiry", async () => {
-    await expect(db.insert(s.owners).values({ kind: "guest" })).rejects.toThrow();
-    await expect(db.insert(s.owners).values({ kind: "owner", authSubject: `${randomUUID()}@t.local`, expiresAt: new Date() })).rejects.toThrow();
+    await expect(db.insert(s.owners).values({ kind: "guest" })).rejects.toMatchObject({ cause: { constraint_name: "owner_guest_expiry" } });
+    await expect(db.insert(s.owners).values({ kind: "owner", authSubject: `${randomUUID()}@t.local`, expiresAt: new Date() })).rejects.toMatchObject({ cause: { constraint_name: "owner_guest_expiry" } });
     const [g] = await db.insert(s.owners).values({ kind: "guest", expiresAt: new Date(Date.now() + 864e5) }).returning();
     expect(g.authSubject).toBeNull();
   });
