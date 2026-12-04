@@ -7,6 +7,15 @@
 - `TRAVELWISE_V1_1_C_GATE=PASS`，`V1_1_B_REAL_AI=BLOCKED`，`PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。未 push、部署或访问生产/Blue Room；测试仅使用新建本地隔离库，临时实例已停止。
 - 原有未提交研究/运维文档完整保留，不混入本任务提交。后续需要管理员按真实官方内容完善结构化规则及个人记录；无需等待 AI Key 使用 C。
 
+# TravelWise V1.1-B AI 接入研究（2026-10-25）
+
+- 生产 V1 安全热修复已在前一任务正式完成：实际发布源`5fd7f31c`，Next16.4.3，独立报告位于安全worktree `docs/operations/security-hotfix-deployment-2026-10-25.md`。下方历史`NOT_AUTHORIZED`条目不代表当前生产状态；本轮未连接或改动生产。
+- Owner本轮确认TravelWise尚未申请/获批SIWC私有客户端。已核对官方文档、条款及自托管VM指南，不把Owner-only/订阅/开源库等同应用准入，不启动OAuth，不读取Codex缓存或Token。
+- pi旧仓库已迁移到`earendil-works/pi`；旧`@mariozechner/pi-ai@0.73.1`已deprecated，新包1.4.0。区分legacy Codex backend-api与新版官方SIWC Provider，两者不能混用。
+- 推荐下一轮保留现有OpenAI Responses Adapter，以正规API在独立本地PoC验证。Luna官方Standard费率$0.10/$0.50每百万输入/输出tokens，假设1000次80%文本/20%图片约$0.84；仅预算估算，非真实调用账单。
+- 本轮无模型调用、无真实文本/图片质量验收，OpenAI/Gemini/Anthropic API Key均未配置；V1.1-B维持BLOCKED。业务代码、依赖与数据库不变，未部署或push。
+- 研究报告：`docs/v1.1-b-ai-access-research-2026-10-25.md`；可复算费用：`docs/research/v1.1-b-api-costs.py`。等待Owner批准正规API预算与配置Key，或取得SIWC私有客户端准入后，再启动授权PoC；本轮研究完成停止。
+
 # TravelWise V1 紧急安全补丁同步（2026-10-25）
 
 - 独立安全 worktree / 分支 `codex/security-next-16.4.3` 从生产 `f2c85d1` 建立；依赖提交 `8c15ae20af85e10270341625b7e69b49a3d84628`，Linux 发布源 `5fd7f31c37ede0f0a9f077a2837a29bc2350f155`。V1.1 功能未进入生产补丁。
