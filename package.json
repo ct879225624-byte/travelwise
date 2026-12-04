@@ -25,6 +25,7 @@
     "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
     "admin:hash": "node --import tsx scripts/hash-password.ts",
     "radar:run": "node --env-file-if-exists=.env --import tsx scripts/radar-runner.ts",
+    "guest:cleanup": "node --env-file-if-exists=.env --import tsx scripts/guest-cleanup.ts",
     "release:linux": "node scripts/package-linux-standalone.mjs"
   },
   "dependencies": {

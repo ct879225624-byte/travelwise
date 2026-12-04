@@ -1,7 +1,7 @@
 import "server-only";
-import { and, desc, eq, ilike, max } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, max, notInArray, or } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { auditLogs, evidence, guideCategories, guideEvidence, guideVersions, guides, programs, promotionEvidence, promotionVersions, promotions, ruleVersions, rules } from "@/db/schema";
+import { auditLogs, evidence, guideCategories, guideEvidence, guideVersions, guides, owners, programs, promotionEvidence, promotionVersions, promotions, ruleVersions, rules } from "@/db/schema";
 import type { Database } from "@/db/client";
 import { z } from "zod";
 import { instantSchema, parseLocalInput, timeZoneSchema } from "@/shared/time";
@@ -144,7 +144,12 @@ export async function reviewEvidence(id: string, verificationStatus: typeof evid
     await audit(tx, actor, "evidence.review", "evidence", id, [`verificationStatus:${before.verificationStatus}->${verificationStatus}`, `verifiedAt:${before.verifiedAt?.toISOString() ?? "unknown"}->${verifiedAt?.toISOString() ?? "unknown"}`]);
   });
 }
-export async function listAuditLogs() { return getDatabase().select().from(auditLogs).orderBy(desc(auditLogs.occurredAt)).limit(100); }
+// Guest sandbox traffic would crowd out the Owner's own records, so it is hidden here.
+export async function listAuditLogs() {
+  const db = getDatabase();
+  const guests = db.select({ id: owners.id }).from(owners).where(eq(owners.kind, "guest"));
+  return db.select().from(auditLogs).where(or(isNull(auditLogs.actorOwnerId), notInArray(auditLogs.actorOwnerId, guests))).orderBy(desc(auditLogs.occurredAt)).limit(100);
+}
 
 export const guideInputSchema = z.object({ slug: slugSchema, title: z.string().min(1).max(200), summary: z.string().min(1).max(1000), body: z.string().min(1), categoryId: z.uuid(), tags: list, verificationStatus: z.enum(["official_verified", "community", "unverified", "conflict", "reverify"]).default("unverified"), isDemo: z.coerce.boolean().default(false), revisionReason: z.string().min(1).default("编辑内容") });
 export async function saveGuide(input: z.input<typeof guideInputSchema> | z.output<typeof guideInputSchema>, id: string | null, actor: string) {
