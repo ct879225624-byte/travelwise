@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { getDatabase, type Database } from "@/db/client";
 import { auditLogs, bookingPlans, bookingQuoteImports, bookingQuotes, owners, personalReminders } from "@/db/schema";
-import { requireOwner } from "@/modules/personal/auth";
+import { PersonalForbiddenError, requireOwner, type Actor } from "@/modules/personal/auth";
 import { assertGuestQuota } from "@/modules/guest/quota";
 import { bookingPlanInputSchema, bookingPlanPatchSchema, bookingQuoteInputSchema } from "./types";
 import { normalizeEvidencePath, readEvidenceFile, removeEvidenceFile, statEvidenceFile, withEvidenceBackupLock } from "./evidence-storage";
@@ -12,6 +12,9 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 const MAX_EVIDENCE_FILES_PER_OWNER = 200;
 const MAX_EVIDENCE_BYTES_PER_OWNER = 200 * 4 * 1024 * 1024;
 function d(value?: string | null) { return value ? new Date(value) : null; }
+// Guests can never hold evidence files (upload is not whitelisted and addBookingQuote refuses evidence for them),
+// so their writes skip the site-wide backup lock and the extra connection it opens.
+function evidenceLock<T>(owner: Actor, fn: () => Promise<T>) { return owner.kind === "guest" ? fn() : withEvidenceBackupLock(fn); }
 function ownerLock(tx: Tx, ownerId: string) { return tx.select({ id: owners.id }).from(owners).where(eq(owners.id, ownerId)).for("update"); }
 async function audit(tx: Tx, ownerId: string, operation: string, entityType: string, entityId: string, changedFields: string[]) { await tx.insert(auditLogs).values({ actorOwnerId: ownerId, operation, entityType, entityId, changedFields }); }
 function planValues(ownerId: string, value: ReturnType<typeof bookingPlanInputSchema.parse>, idempotencyKey: string) {
@@ -51,11 +54,12 @@ export async function readBookingEvidence(ownerId: string, evidencePath: string)
 }
 
 export async function createBookingPlan(input: unknown) {
-  const owner = await requireOwner(); await assertGuestQuota(owner, "bookingPlans"); const value = bookingPlanInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
+  const owner = await requireOwner(); const value = bookingPlanInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
   return getDatabase().transaction(async (tx) => {
     await ownerLock(tx, owner.id);
     const existing = (await tx.select().from(bookingPlans).where(and(eq(bookingPlans.ownerId, owner.id), eq(bookingPlans.idempotencyKey, key))).limit(1))[0];
     if (existing) return { plan: existing, idempotent: true };
+    await assertGuestQuota(tx, owner, "bookingPlans");
     const plan = (await tx.insert(bookingPlans).values(planValues(owner.id, value, key)).returning())[0];
     await audit(tx, owner.id, "create", "booking_plan", plan.id, ["hotelName", "checkIn", "checkOut", "status"]);
     return { plan, idempotent: false };
@@ -64,7 +68,7 @@ export async function createBookingPlan(input: unknown) {
 
 export async function updateBookingPlan(id: string, input: unknown) {
   const owner = await requireOwner(); const value = bookingPlanPatchSchema.parse(input);
-  return withEvidenceBackupLock(() => getDatabase().transaction(async (tx) => {
+  return evidenceLock(owner, () => getDatabase().transaction(async (tx) => {
     await ownerLock(tx, owner.id);
     const current = (await tx.select().from(bookingPlans).where(and(eq(bookingPlans.id, id), eq(bookingPlans.ownerId, owner.id))).limit(1))[0];
     if (!current) throw new Error("酒店方案不存在");
@@ -86,7 +90,7 @@ export async function updateBookingPlan(id: string, input: unknown) {
 
 export async function deleteBookingPlan(id: string) {
   const owner = await requireOwner();
-  return withEvidenceBackupLock(async () => {
+  return evidenceLock(owner, async () => {
     const result = await getDatabase().transaction(async (tx) => {
       await ownerLock(tx, owner.id);
       const evidence = await tx.select({ evidencePath: bookingQuotes.evidencePath }).from(bookingQuotes).where(and(eq(bookingQuotes.bookingPlanId, id), eq(bookingQuotes.ownerId, owner.id)));
@@ -103,11 +107,14 @@ export async function deleteBookingPlan(id: string) {
 }
 
 export async function addBookingQuote(planId: string, input: unknown) {
-  const owner = await requireOwner(); await assertGuestQuota(owner, "quotesPerPlan", { planId }); const value = bookingQuoteInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
-  return withEvidenceBackupLock(() => getDatabase().transaction(async (tx) => {
+  const owner = await requireOwner(); const value = bookingQuoteInputSchema.parse(input);
+  if (owner.kind === "guest" && value.evidencePath) throw new PersonalForbiddenError("试用版未开放此功能，可看案例页了解");
+  const key = value.idempotencyKey ?? crypto.randomUUID();
+  return evidenceLock(owner, () => getDatabase().transaction(async (tx) => {
     await ownerLock(tx, owner.id);
     const plan = (await tx.select().from(bookingPlans).where(and(eq(bookingPlans.id, planId), eq(bookingPlans.ownerId, owner.id))).limit(1))[0];
     if (!plan) throw new Error("酒店方案不存在");
+    await assertGuestQuota(tx, owner, "quotesPerPlan", { planId });
     const evidencePath = value.evidencePath ? normalizeEvidencePath(owner.id, value.evidencePath) : null;
     if (evidencePath) {
       const metadata = await statEvidenceFile(owner.id, evidencePath.logicalPath);
@@ -134,9 +141,9 @@ export async function addBookingQuote(planId: string, input: unknown) {
 }
 
 export async function createQuoteImport(input: unknown) {
-  const owner = await requireOwner(); await assertGuestQuota(owner, "quoteImports"); const value = quoteImportInputSchema.parse(input); const parsed = parseQuoteImport(value);
+  const owner = await requireOwner(); const value = quoteImportInputSchema.parse(input); const parsed = parseQuoteImport(value);
   const rows = parsed.map((item) => ({ ...item, sourceUrl: item.sourceUrl || value.sourceUrl || "" }));
-  const row = (await getDatabase().insert(bookingQuoteImports).values({ ownerId: owner.id, inputType: value.inputType, rawText: value.content, sourceUrl: value.sourceUrl ?? null, parseVersion: "v1.3-b-1", parsedFields: { rows }, uncertainFields: [...new Set(rows.flatMap((item) => item.uncertainFields))], manualRevisions: [], status: "draft" }).returning())[0];
+  const row = await getDatabase().transaction(async (tx) => { await assertGuestQuota(tx, owner, "quoteImports"); return (await tx.insert(bookingQuoteImports).values({ ownerId: owner.id, inputType: value.inputType, rawText: value.content, sourceUrl: value.sourceUrl ?? null, parseVersion: "v1.3-b-1", parsedFields: { rows }, uncertainFields: [...new Set(rows.flatMap((item) => item.uncertainFields))], manualRevisions: [], status: "draft" }).returning())[0]; });
   return { import: row, rows };
 }
 
@@ -160,7 +167,7 @@ export async function deleteQuoteImport(importId: string) {
 
 export async function deleteBookingQuote(planId: string, quoteId: string) {
   const owner = await requireOwner();
-  return withEvidenceBackupLock(async () => {
+  return evidenceLock(owner, async () => {
     const result = await getDatabase().transaction(async (tx) => {
       await ownerLock(tx, owner.id);
       const existing = (await tx.select({ id: bookingQuotes.id, evidencePath: bookingQuotes.evidencePath }).from(bookingQuotes).where(and(eq(bookingQuotes.id, quoteId), eq(bookingQuotes.bookingPlanId, planId), eq(bookingQuotes.ownerId, owner.id))).limit(1))[0];

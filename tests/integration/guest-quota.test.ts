@@ -7,15 +7,15 @@ import type { Database } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireTestDatabaseUrl } from "@/shared/env";
 
-const ctx = vi.hoisted(() => ({ db: undefined as Database | undefined }));
+const ctx = vi.hoisted(() => ({ db: undefined as Database | undefined, lockCalls: 0 }));
 vi.mock("@/db/client", () => ({ getDatabase: () => { if (!ctx.db) throw new Error("Test database is not connected"); return ctx.db; } }));
 vi.mock("@/modules/admin/auth", () => ({ getAdmin: async () => null }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock("@/modules/booking/evidence-storage", async (original) => ({ ...(await original<object>()), withEvidenceBackupLock: <T>(fn: () => Promise<T>) => fn() }));
+vi.mock("@/modules/booking/evidence-storage", async (original) => ({ ...(await original<object>()), withEvidenceBackupLock: <T>(fn: () => Promise<T>) => { ctx.lockCalls++; return fn(); } }));
 
 import { withOwner, type Actor } from "@/modules/personal/auth";
 import { addPoints, consumePoints, saveScenario } from "@/modules/personal/service";
-import { addBookingQuote, createBookingPlan, createQuoteImport } from "@/modules/booking/service";
+import { addBookingQuote, createBookingPlan, createQuoteImport, deleteBookingPlan, deleteBookingQuote, updateBookingPlan } from "@/modules/booking/service";
 
 let client: Sql; let db: Database; let program = "";
 const day = 864e5;
@@ -65,6 +65,40 @@ describe("guest sandbox quotas", () => {
     const scenario = () => saveScenario({ name: "额度方案", calculatorType: "rate-comparison", inputSnapshot: { a: 1 }, result: { b: 2 } });
     await withOwner(g, () => times(20, scenario));
     await expect(withOwner(g, scenario)).rejects.toThrow("试用版已达上限：计算方案最多 20 个");
+  });
+
+  it("concurrent writes at the limit never overshoot", async () => {
+    const g = await actor("guest");
+    const burst = (n: number, fn: () => Promise<unknown>) => withOwner(g, () => Promise.allSettled(Array.from({ length: n }, fn)));
+    const n = async (table: string) => (await client`SELECT count(*)::int AS n FROM ${client(table)} WHERE owner_id = ${g.id}`)[0].n;
+    await withOwner(g, () => times(4, () => createBookingPlan(planInput())));
+    await burst(6, () => createBookingPlan(planInput()));
+    expect(await n("booking_plans")).toBe(5);
+    await withOwner(g, () => times(9, () => createQuoteImport({ inputType: "text", content: "示例酒店 上海 CNY 100" })));
+    await burst(6, () => createQuoteImport({ inputType: "text", content: "示例酒店 上海 CNY 100" }));
+    expect(await n("booking_quote_imports")).toBe(10);
+    const scenario = () => saveScenario({ name: "并发额度方案", calculatorType: "rate-comparison", inputSnapshot: { a: 1 }, result: { b: 2 } });
+    await withOwner(g, () => times(19, scenario));
+    await burst(6, scenario);
+    expect(await n("saved_scenarios")).toBe(20);
+  });
+
+  it("guest booking writes skip the site-wide evidence backup lock; Owner writes keep it", async () => {
+    const write = async (who: Actor) => withOwner(who, async () => {
+      const { plan } = await createBookingPlan(planInput());
+      const quote = await addBookingQuote(plan.id, quoteInput()) as { id: string } | { quote: { id: string } };
+      await updateBookingPlan(plan.id, { notes: "改" });
+      await deleteBookingQuote(plan.id, "quote" in quote ? quote.quote.id : quote.id);
+      await deleteBookingPlan(plan.id);
+    });
+    ctx.lockCalls = 0; await write(await actor("guest")); expect(ctx.lockCalls).toBe(0);
+    await write(await actor("owner")); expect(ctx.lockCalls).toBe(4);
+  });
+
+  it("guests cannot attach evidence to a quote", async () => {
+    const g = await actor("guest");
+    const { plan } = await withOwner(g, () => createBookingPlan(planInput()));
+    await expect(withOwner(g, () => addBookingQuote(plan.id, { ...quoteInput(), evidencePath: `.private-evidence/${g.id}/x.png`, evidenceMime: "image/png", evidenceSize: 10 }))).rejects.toThrow("试用版未开放此功能");
   });
 
   it("limits point batches and transactions", async () => {

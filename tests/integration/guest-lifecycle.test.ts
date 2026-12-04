@@ -87,6 +87,14 @@ describe("guest sandbox lifecycle", () => {
     expect((await client`SELECT count(*)::int AS n FROM owners WHERE id = ${old.ownerId}`)[0].n).toBe(0);
     expect((await client`SELECT count(*)::int AS n FROM booking_plans WHERE owner_id = ${fresh!.ownerId}`)[0].n).toBeGreaterThan(0);
   });
+  it("concurrent resets with one cookie create exactly one new guest", async () => {
+    const old = await createGuest();
+    const guests = async () => (await client`SELECT count(*)::int AS n FROM owners WHERE kind = 'guest'`)[0].n;
+    const before = await guests();
+    const results = await withOwner(guestActor(old), () => Promise.all([1, 2, 3].map(() => resetCurrentGuest())));
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await guests()).toBe(before);
+  });
   it("resetCurrentGuest does nothing for the Owner", async () => {
     const [ownerRow] = await db.insert(s.owners).values({ authSubject: "reset-owner@test.local" }).returning();
     const before = (await client`SELECT count(*)::int AS n FROM owners`)[0].n;

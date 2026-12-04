@@ -36,7 +36,8 @@ export async function createGuest(now = new Date(), options: { cap?: number } = 
 export async function resetCurrentGuest(): Promise<{ ownerId: string; expiresAt: Date } | null> {
   const actor = await getOwner();
   if (actor?.kind !== "guest") return null;
-  await deleteGuestOwners(getDatabase(), { ownerIds: [actor.id] });
+  // Only the request that actually deleted the old sandbox may create the new one; parallel resets with one cookie get null.
+  if ((await deleteGuestOwners(getDatabase(), { ownerIds: [actor.id] })).owners !== 1) return null;
   return createGuest();
 }
 

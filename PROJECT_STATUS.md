@@ -3,7 +3,7 @@
 - 分支 `claude/guest-sandbox-73e857`（worktree），计划 `docs/superpowers/plans/2026-12-04-public-sandbox-portfolio.md`，设计 `docs/superpowers/specs/2026-12-04-public-sandbox-portfolio-design.md`。
 - 交付：无需注册的 24 小时访客沙盒（签名 Cookie + 数据库双重校验、写操作白名单、示例数据、每 IP 每小时 5 次与 300 个活跃访客上限、重新开始）；访客配额；过期访客清理脚本 `npm run guest:cleanup`（只删 `kind='guest'` 且已过期，单事务分批）；匿名使用漏斗 `/api/events` + `/admin/analytics`；作品集首页、试用条、案例页 `/case`。
 - 迁移 `0013_bumpy_doctor_faustus.sql`：`owners.kind`/`expires_at` + CHECK `owner_guest_expiry`，新表 `analytics_events`。
-- 验证（隔离测试库 `travelwise_test`）：check（lint/typecheck/102 unit/迁移检查）、build、75 PG integration、DEMO E2E 36 PASS（68 DB 专属 SKIP）、完整 DB E2E 99 PASS（5 个既有重复截图 SKIP，无新增 SKIP）。
+- 验证（隔离测试库 `travelwise_test`）：check（lint/typecheck/102 unit/迁移检查）、build、79 PG integration、DEMO E2E 36 PASS（68 DB 专属 SKIP）、完整 DB E2E 99 PASS（5 个既有重复截图 SKIP，无新增 SKIP）。
 - 既有 E2E 调整：匿名访问 `/me`、`/me/records` 现在跳 `/#try`（原为管理员登录页），导航“我的”改为“试用”；相应断言已更新，401 校验不变。
 - 待办：`/case` 文案待 Owner 审定；部署前只读核查生产 nginx `limit_req`/`limit_conn` 阈值，并确认 nginx 覆盖 `X-Forwarded-For`、是否经 Cloudflare 代理（限流按首个 XFF 值）；生产需定时运行 `guest:cleanup`。
 - `PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。未 push、未部署，未访问 VPS / nginx / Blue Room / 生产库。
