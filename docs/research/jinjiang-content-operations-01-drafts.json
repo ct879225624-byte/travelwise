@@ -1,0 +1,387 @@
+{
+  "meta": {
+    "dataset": "travelwise-v1.1-content-operations-01",
+    "programCode": "jinjiang-rewards",
+    "observedAt": "2026-10-28T23:55:46+08:00",
+    "publicationStatus": "pending_review",
+    "verificationStatus": "unverified",
+    "isDemo": false,
+    "productionWrite": false,
+    "radarEnabled": false,
+    "notes": [
+      "这是待审核草稿，不是数据库导入文件。",
+      "未知字段保留为 null、unknown 或明确的 unknownNotes。",
+      "页面观察日期不等于规则生效日期。"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "EVID-JJ-MEMBER-POLICY-20261028",
+      "sourceLabel": "锦江荟会员计划（会员政策 H5）",
+      "sourceUrl": "https://h5.bestwehotel.com/view/H52025011407",
+      "sourceKind": "official",
+      "originalPublishedAt": null,
+      "capturedAt": "2026-10-28T23:55:46+08:00",
+      "verifiedAt": null,
+      "verificationStatus": "unverified",
+      "scope": "会员等级、升保级、会员折扣、积分获取/使用/有效期、生日礼、酒店/旅游/锦食惠权益与 FAQ",
+      "excerpt": "通过锦江荟官方平台手机号注册成功即可成为普卡会员；会员资格有效期自升级/保级/降级之日起12个月；银卡保级为3晚或1000消费额，金卡为10晚或3000消费额，白金卡为20晚或20000消费额；积分按订单实付金额×等级倍数计算并去掉小数点；积分自获取日起至次年年底有效，到期自动清理。",
+      "unknowns": [
+        "页面没有统一的规则生效日期",
+        "酒店住宿各品牌的完整等级积分倍数表未在可读文本中给出",
+        "具体品牌权益仍以预订页展示为准"
+      ]
+    },
+    {
+      "id": "EVID-JJ-APP-TERMS-20261028",
+      "sourceLabel": "锦江荟App软件许可及服务协议",
+      "sourceUrl": "https://h5.bestwehotel.com/view/f42D5E7717",
+      "sourceKind": "official",
+      "originalPublishedAt": null,
+      "capturedAt": "2026-10-28T23:55:46+08:00",
+      "verifiedAt": null,
+      "verificationStatus": "unverified",
+      "scope": "协议基线、本人预订入住、积分公式、积分兑换类别与期限",
+      "excerpt": "会员级别由低到高为普卡、银卡、金卡、白金卡；只有会员本人通过官网、App、微信公众号、M站或客服热线预订并入住，方能享受会员礼遇及积分；积分为订单实际支付金额×适用板块及会员等级积分倍数，优惠券和折扣抵扣部分不计积分；积分可抵扣房费、兑换免费房、兑换商城商品或服务；积分有效期以锦江公示期限为准。",
+      "unknowns": [
+        "协议未给出当前完整等级倍数",
+        "协议未给出当前统一兑换比例",
+        "协议指向会员手册和具体门店页"
+      ]
+    },
+    {
+      "id": "EVID-JJ-STACK-20261028",
+      "sourceLabel": "会员折上折活动规则",
+      "sourceUrl": "https://h5.bestwehotel.com/view/H52026051204",
+      "sourceKind": "official",
+      "originalPublishedAt": null,
+      "capturedAt": "2026-10-28T23:55:46+08:00",
+      "verifiedAt": null,
+      "verificationStatus": "unverified",
+      "scope": "会员折上折活动时间、适用对象、渠道、可叠加与排除项",
+      "excerpt": "活动自2026年6月按酒店逐步上线，2026年7月1日00:00起覆盖全部活动品牌酒店；仅限锦江荟个人普卡、银卡、金卡、白金卡，通过锦江荟App/小程序及直销异业合作预订带有‘会员折上折’标签的房型；可与会员积分累积、延迟退房、免费早餐等等级权益同时享受；不与多倍积分价、疯狂星期五、团购、预售套餐、券类、可现付价格和部分身份折扣叠加。",
+      "unknowns": [
+        "活动可按运营需要调整或提前终止",
+        "不同会员等级、门店、日期的额外折扣数值和具体房型标签",
+        "完整适用房型清单不在规则页固定列出"
+      ]
+    },
+    {
+      "id": "EVID-JJ-NEWS-1177-20261028",
+      "sourceLabel": "WeHotel 官方新闻 API：双十一惠游季",
+      "sourceUrl": "https://www.wehotelglobal.com/api/newsPageInterfaces/getNewDetails?consultId=1177",
+      "sourceKind": "official",
+      "originalPublishedAt": "2026-10-27",
+      "capturedAt": "2026-10-28T23:55:46+08:00",
+      "verifiedAt": null,
+      "verificationStatus": "unverified",
+      "scope": "2026 双十一惠游季活动发现和公开活动描述",
+      "excerpt": "活动时间为2026年10月16日至11月11日；双晚通兑券196元/2晚起，支持不约可退、过期自动退；《剧院魅影》门票+住宿联名覆盖上海12家酒店；提前订低至9折、连住92折；旅游最高可领取4000元优惠券；锦食惠8.8折券和1元起秒杀。",
+      "unknowns": [
+        "券领取条件、库存和具体券有效期",
+        "会员等级差异和叠加关系",
+        "具体酒店、房型和订单取消细则"
+      ]
+    },
+    {
+      "id": "EVID-JJ-NEWS-20250103",
+      "sourceLabel": "锦江酒店（中国区）企业新闻：会员权益重磅升级",
+      "sourceUrl": "https://jinjianghotels.com.cn/cn/col45/145",
+      "sourceKind": "official",
+      "originalPublishedAt": "2025-01-03",
+      "capturedAt": "2026-10-28T23:55:46+08:00",
+      "verifiedAt": null,
+      "verificationStatus": "unverified",
+      "scope": "历史会员权益升级背景，不作为当前固定规则",
+      "excerpt": "文章介绍2025年1月1日会员权益升级，包括白金卡生日免费房券、金卡异业合作权益、入住积分倍数升级和旅游季度礼券包。",
+      "unknowns": [
+        "当前是否仍适用",
+        "房券有效期、适用酒店和积分倍数",
+        "与当前会员政策页的版本关系"
+      ]
+    },
+    {
+      "id": "EVID-JJ-APPSTORE-20261028",
+      "sourceLabel": "Apple App Store 锦江荟官方产品页",
+      "sourceUrl": "https://apps.apple.com/cn/app/%E9%94%A6%E6%B1%9F%E8%8D%9F-%E8%AE%A2%E9%85%92%E5%BA%97%E6%97%85%E6%B8%B8%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%8F%B0/id1053757093",
+      "sourceKind": "official",
+      "originalPublishedAt": null,
+      "capturedAt": "2026-10-28T23:55:46+08:00",
+      "verifiedAt": null,
+      "verificationStatus": "unverified",
+      "scope": "官方产品能力、版本和积分兑换入口描述",
+      "excerpt": "页面显示官方开发者为上海锦江国际电子商务有限公司；产品描述观察到“积分抵现金500积分起、最高可抵100%”、积分商城和具体活动以 App 公示为准等说明，并展示当前版本信息。",
+      "unknowns": [
+        "产品描述不能替代订单页或会员政策页",
+        "描述中的抵现比例、活动日期和适用范围需以 App 实时页面核验"
+      ]
+    }
+  ],
+  "ruleDrafts": [
+    {
+      "slug": "jinjiang-membership-and-points-policy-observed-20261028",
+      "code": "jinjiang-membership-and-points-policy",
+      "name": "锦江荟会员等级、积分与基础权益（观察稿）",
+      "type": "membership_points",
+      "publicationStatus": "pending_review",
+      "verificationStatus": "unverified",
+      "isDemo": false,
+      "validFrom": null,
+      "validUntil": null,
+      "effectiveDateStatus": "unknown",
+      "timeZone": "Asia/Shanghai",
+      "terms": [
+        "官方平台手机号注册成功成为普卡；会员级别由普卡、银卡、金卡、白金卡组成。",
+        "会员资格自升级、保级或降级之日起12个月有效。",
+        "银卡保级为3晚或1000消费额，金卡保级为10晚或3000消费额，白金卡保级为20晚或20000消费额。",
+        "酒店房晚和消费额的累计需要按政策规定的官方渠道、本人预订、本人入住和实付条件核对。",
+        "积分按订单实付金额乘适用等级倍数计算并去掉小数点；酒店税费、服务费、小费和第三方费用等不计入酒店房费积分基数。",
+        "积分可抵扣订单、兑换商城商品/服务、在指定场景抵扣或参加指定活动。",
+        "积分自获取日起至次年年底有效，使用时优先消耗即将过期的积分。"
+      ],
+      "applicability": [
+        "program=jinjiang-rewards",
+        "official_channel_and_member_self_booking_required_for_hotel_points",
+        "brand_and_product_specific_rules_apply",
+        "experience_cards_excluded_from_current_policy_page_rule"
+      ],
+      "structuredContent": {
+        "membershipTiers": ["普卡", "银卡", "金卡", "白金卡"],
+        "membershipValidityMonths": 12,
+        "upgradeRetention": {
+          "银卡": { "retention": [{ "minNights": 3 }, { "minSpendMinor": "100000" }] },
+          "金卡": { "retention": [{ "minNights": 10 }, { "minSpendMinor": "300000" }] },
+          "白金卡": { "retention": [{ "minNights": 20 }, { "minSpendMinor": "2000000" }] }
+        },
+        "points": {
+          "formula": "eligible_paid_amount * applicable_tier_multiplier",
+          "rounding": "truncate_fraction",
+          "hotelAccommodationTierMultipliers": null,
+          "knownFuelStationMultipliers": { "普卡": "0.10", "银卡": "0.12", "金卡": "0.15", "白金卡": "0.18" },
+          "hotelCreditTiming": "within_48_hours_after_departure",
+          "expiry": "earned_date_to_end_of_next_calendar_year",
+          "dailyRedemptionCaps": { "high_star_domestic_hotels": "150000", "other_domestic_hotels": "50000", "travel": "150000", "food": "50000" }
+        },
+        "redemption": {
+          "categories": ["order_offset", "free_room", "mall_goods_or_services", "designated_activity", "education_supermarket", "fuel_station"],
+          "universalRmbRate": null,
+          "pointValueMicros": null,
+          "unknownNotes": ["具体兑换比例、商品/酒店范围和订单限制以实时页面为准"]
+        },
+        "opportunity": { "complete": false },
+        "unknownNotes": [
+          "政策页没有统一版本生效日期",
+          "酒店住宿完整等级倍数表未在可读文本中给出",
+          "普卡账户收回规则在 FAQ 和服务协议中存在不同表述",
+          "完整品牌权益以酒店预订页为准"
+        ]
+      },
+      "evidenceIds": ["EVID-JJ-MEMBER-POLICY-20261028", "EVID-JJ-APP-TERMS-20261028"]
+    },
+    {
+      "slug": "jinjiang-member-stack-discount-observed-20261028",
+      "code": "jinjiang-member-stack-discount-2026",
+      "name": "锦江荟会员折上折（观察稿）",
+      "type": "discount_stacking",
+      "publicationStatus": "pending_review",
+      "verificationStatus": "unverified",
+      "isDemo": false,
+      "validFrom": "2026-07-01T00:00:00+08:00",
+      "validUntil": null,
+      "effectiveDateStatus": "explicit_start_with_adjustment_clause",
+      "timeZone": "Asia/Shanghai",
+      "terms": [
+        "自2026年6月按酒店逐步上线，2026年7月1日00:00起覆盖全部活动品牌酒店。",
+        "仅限锦江荟个人普卡、银卡、金卡、白金卡，通过官方直销渠道预订带有会员折上折标签的预付价房型。",
+        "会员活动价可叠加会员等级折扣，最终价格以预订页展示为准。",
+        "可与会员积分累积、延迟退房、免费早餐等会员等级权益同时享受。",
+        "多倍积分价、疯狂星期五、团购、预售套餐、券类、可现付价格和部分身份专属折扣等不参与。"
+      ],
+      "applicability": ["personal_members_only", "official_direct_channels", "tagged_room_types", "prepaid_products"],
+      "structuredContent": {
+        "opportunity": { "complete": false, "membershipTiers": ["普卡", "银卡", "金卡", "白金卡"], "enrollmentRequired": false },
+        "allowedStacking": ["points_earning", "late_checkout", "breakfast", "other_membership_benefits_if_booking_page_allows"],
+        "disallowedStacking": ["multi_points_price", "crazy_friday", "group_buy", "pre_sale_package", "coupon_or_voucher_rate", "pay_at_hotel_rate", "student_or_senior_identity_rate"],
+        "finalPriceSource": "booking_page",
+        "unknownNotes": ["不同等级、门店、日期的额外折扣数值和具体房型标签"]
+      },
+      "evidenceIds": ["EVID-JJ-STACK-20261028", "EVID-JJ-MEMBER-POLICY-20261028"]
+    }
+  ],
+  "promotionDrafts": [
+    {
+      "slug": "jinjiang-double-eleven-travel-season-2026",
+      "title": "锦江荟双十一惠游季（待核验）",
+      "summary": "官方新闻描述的2026双十一吃住游活动，包含双晚通兑券、提前订/连住价格、旅游优惠券和锦食惠优惠。",
+      "category": "综合活动",
+      "platform": "锦江荟",
+      "publicationStatus": "pending_review",
+      "verificationStatus": "unverified",
+      "lifecycleStatus": "active",
+      "isDemo": false,
+      "eligibility": ["具体领取和购买资格以锦江荟APP/小程序活动页为准"],
+      "rewardType": "mixed_discount_coupon_voucher",
+      "rewardAmount": null,
+      "rewardUnit": null,
+      "sourceDateRange": { "start": "2026-10-16", "end": "2026-11-11", "inclusiveEnd": true, "precision": "day" },
+      "enrollmentStartsAt": null,
+      "enrollmentEndsAt": null,
+      "startsAt": null,
+      "endsAt": null,
+      "timeZone": "Asia/Shanghai",
+      "brands": [],
+      "channels": ["锦江荟APP", "锦江荟小程序"],
+      "regions": ["全国酒店及活动页标明的目的地"],
+      "steps": ["打开官方活动入口", "以商品/券面和结算页为准"],
+      "notes": [
+        "双晚通兑券196元/2晚起，不约可退、过期自动退",
+        "上海12家酒店参与《剧院魅影》门票+住宿联名，具体套餐以商品页为准",
+        "提前订低至9折、连住92折",
+        "锦江旅游最高可领取4000元优惠券",
+        "锦食惠8.8折券、1元起秒杀",
+        "券领取条件、库存、会员差异、券有效期和叠加关系未知"
+      ],
+      "qualification": "unknown",
+      "stacking": "unknown",
+      "evidenceIds": ["EVID-JJ-NEWS-1177-20261028"]
+    }
+  ],
+  "guideDrafts": [
+    {
+      "slug": "jinjiang-membership-policy-observed-20261028",
+      "title": "锦江荟会员等级与权益规则（待审核）",
+      "summary": "整理官方会员政策页公开的等级、升保级、渠道、酒店权益和权益限制；具体门店显示优先。",
+      "publicationStatus": "pending_review",
+      "verificationStatus": "unverified",
+      "isDemo": false,
+      "body": "## 会员等级\n普卡、银卡、金卡、白金卡。政策页显示会员资格从升级、保级或降级之日起12个月有效。\n\n## 升保级\n银卡保级为3晚或1000消费额，金卡为10晚或3000消费额，白金卡为20晚或20000消费额；房晚、消费额和本人预订入住条件按官方政策核对。\n\n## 酒店权益\n早餐、免费取消、预订保留、延迟退房、房型升级等按会员等级、品牌和预订页展示。房型升级受房况限制，特殊房价、免费房和部分活动价可能不适用。\n\n## 证据\nEVID-JJ-MEMBER-POLICY-20261028。普卡账户收回边界、具体品牌权益和政策生效日期待 Owner 复核。",
+      "evidenceIds": ["EVID-JJ-MEMBER-POLICY-20261028", "EVID-JJ-APP-TERMS-20261028"]
+    },
+    {
+      "slug": "jinjiang-points-redemption-expiry-observed-20261028",
+      "title": "锦江荟积分获取、兑换与有效期（待审核）",
+      "summary": "整理官方政策页和服务协议公开的积分公式、兑换类别、抵扣限制、有效期和到账时点。",
+      "publicationStatus": "pending_review",
+      "verificationStatus": "unverified",
+      "isDemo": false,
+      "body": "## 获取\n积分按订单实付金额乘适用等级倍数计算并去掉小数点；酒店、旅游、锦食惠、上海教育超市和锦友加油站的计算基数、渠道和到账时间不同。\n\n## 兑换\n积分可用于订单抵扣、免费房、积分商城、指定活动，以及政策页列出的上海教育超市和锦友加油站场景。使用积分需完善姓名、手机号和证件号；超过8000积分的大额使用需实名认证。\n\n## 有效期\n当前会员政策页观察值为积分自获取日起至次年年底有效，每年12月31日24:00开始清理到期积分，使用时优先消耗即将过期积分。\n\n## 估值边界\n官方没有给出全局人民币/积分估值。具体兑换比例、商品范围、每日上限和活动价必须引用对应页面，不能从单一活动推导长期估值。",
+      "evidenceIds": ["EVID-JJ-MEMBER-POLICY-20261028", "EVID-JJ-APP-TERMS-20261028", "EVID-JJ-APPSTORE-20261028"]
+    }
+  ],
+  "monitorCandidates": [
+    {
+      "priority": 1,
+      "name": "锦江荟会员计划 H5",
+      "url": "https://h5.bestwehotel.com/view/H52025011407",
+      "sourceType": "web",
+      "frequencyHours": 24,
+      "enabled": false,
+      "selector": null,
+      "credibility": "high",
+      "updateFrequency": "不定期，会员政策调整时",
+      "accessLimits": "无登录；动态组件和嵌入JSON结构可能改版",
+      "autoMonitor": "适合低频hash监控，变化后人工解析"
+    },
+    {
+      "priority": 2,
+      "name": "锦江荟App服务协议",
+      "url": "https://h5.bestwehotel.com/view/f42D5E7717",
+      "sourceType": "web",
+      "frequencyHours": 168,
+      "enabled": false,
+      "selector": null,
+      "credibility": "high",
+      "updateFrequency": "不定期",
+      "accessLimits": "无登录；无稳定发布日期",
+      "autoMonitor": "适合每周hash监控"
+    },
+    {
+      "priority": 3,
+      "name": "WeHotel官方新闻API列表",
+      "url": "https://www.wehotelglobal.com/api/newsPageInterfaces/getNewList?versionId=1&page=1",
+      "sourceType": "web",
+      "frequencyHours": 12,
+      "enabled": false,
+      "selector": null,
+      "credibility": "high",
+      "updateFrequency": "活动期/节假日前后密集，平时约月度",
+      "accessLimits": "未公开API文档，可能限流或字段改版",
+      "autoMonitor": "适合低频轮询并记录consultId、releaseTime、内容hash"
+    },
+    {
+      "priority": 4,
+      "name": "锦江酒店中国区企业新闻索引",
+      "url": "https://www.jinjianghotels.com.cn/cn/col45/index",
+      "sourceType": "web",
+      "frequencyHours": 168,
+      "enabled": false,
+      "selector": null,
+      "credibility": "high",
+      "updateFrequency": "通常周级",
+      "accessLimits": "HTML偶发超时，无登录",
+      "autoMonitor": "适合每周轮询并失败重试"
+    },
+    {
+      "priority": 5,
+      "name": "Apple App Store锦江荟产品页",
+      "url": "https://apps.apple.com/cn/app/%E9%94%A6%E6%B1%9F%E8%8D%9F-%E8%AE%A2%E9%85%92%E5%BA%97%E6%97%85%E6%B8%B8%E7%BE%8E%E9%A3%9F%E5%B9%B3%E5%8F%B0/id1053757093",
+      "sourceType": "web",
+      "frequencyHours": 168,
+      "enabled": false,
+      "selector": null,
+      "credibility": "medium_high",
+      "updateFrequency": "版本发布时",
+      "accessLimits": "区域页面/HTML结构变化；描述不是实时交易规则",
+      "autoMonitor": "适合每周检查版本和描述"
+    },
+    {
+      "priority": "manual",
+      "name": "锦江荟App/小程序/公众号实时页面",
+      "url": null,
+      "sourceType": "announcement",
+      "frequencyHours": null,
+      "enabled": false,
+      "selector": null,
+      "credibility": "highest_for_transaction_details",
+      "updateFrequency": "实时或活动期",
+      "accessLimits": "需登录、动态渲染、库存和资格按账号变化",
+      "autoMonitor": "不适合自动监控；Owner按活动人工复核"
+    }
+  ],
+  "calculatorAssessment": {
+    "rateComparison": {
+      "status": "partial",
+      "canUse": ["实付金额×适用等级倍数公式", "抵扣部分不计酒店积分基数", "积分到账时点和每日房晚限制"],
+      "blockedByUnknown": ["酒店住宿完整等级倍数", "品牌/房型例外", "长期积分人民币估值"],
+      "outputPolicy": "缺少用户输入或官方核实倍数时显示待计算/需复核"
+    },
+    "offerComparison": {
+      "status": "conditional",
+      "canUse": ["会员折上折可与积分累积和部分等级权益同享", "多倍积分价、券类、团购等排除项"],
+      "blockedByUnknown": ["最终页面价格", "房型标签", "酒店/日期例外", "活动券叠加"],
+      "outputPolicy": "只有逐对关系官方明确允许时才输出已确认可用，否则仅假设模拟"
+    },
+    "activityReward": {
+      "status": "partial",
+      "canUse": ["双十一日期事实", "固定券面/通兑券价格作为用户输入"],
+      "blockedByUnknown": ["领取资格", "库存", "券有效期", "积分奖励数量/次数", "叠加关系"],
+      "outputPolicy": "预计优惠显示为预计返还，不进入余额或实际收益"
+    },
+    "personalOpportunity": {
+      "status": "candidate_only",
+      "canUse": ["会员等级", "官方渠道", "品牌/目的地", "预订和入住日期", "活动窗口"],
+      "blockedByUnknown": ["个性化库存", "券领取资格", "实名认证", "最终价格", "房型标签"],
+      "outputPolicy": "规则未由Owner核实发布前不进入正式机会卡片"
+    }
+  },
+  "ownerReviewChecklist": [
+    "确认会员政策页当前版本及生效日期；解决普卡账户收回规则与服务协议的差异。",
+    "从会员中心实际等级页面确认酒店住宿各品牌的普卡/银卡/金卡/白金卡积分倍数。",
+    "确认会员折上折活动是否当前仍有效、适用品牌/房型清单及是否存在地区/日期例外。",
+    "打开双十一活动App/小程序商品页，记录券领取、库存、有效期、适用门店、取消规则和叠加关系。",
+    "确认积分兑换比例和每日上限是否按当前订单页执行；不设置全局pointValueMicros。",
+    "人工核对后再将 evidence.verificationStatus、rule/promotion verificationStatus 和 publicationStatus 分开更新。"
+  ]
+}
+
+

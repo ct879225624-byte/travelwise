@@ -1,0 +1,113 @@
+[
+  {
+    "provider": "synthetic-jinjiang",
+    "sourceUrl": null,
+    "hotel": {
+      "canonicalHotelKey": "synthetic:hotel-001",
+      "providerHotelId": "synthetic-001",
+      "name": "SYNTHETIC · 锦江酒店示例",
+      "city": "上海"
+    },
+    "stay": {
+      "checkIn": "2027-03-10",
+      "checkOut": "2027-03-12",
+      "timeZone": "Asia/Shanghai",
+      "guests": 2,
+      "rooms": 1,
+      "childAges": []
+    },
+    "roomType": "标准大床房",
+    "breakfast": "双早",
+    "cancellationPolicy": "入住前1天18:00前免费取消",
+    "paymentType": "prepay",
+    "access": "public",
+    "evidence": "text",
+    "observedAt": "2026-10-31T08:00:00.000Z",
+    "price": {
+      "currency": "CNY",
+      "totalMinor": 36000,
+      "originalMinor": 36000,
+      "taxesMinor": 0,
+      "feesMinor": 0,
+      "discountMinor": 0,
+      "pointsUsed": 0,
+      "pointsEarned": 360,
+      "taxesIncluded": true,
+      "feesIncluded": true
+    }
+  },
+  {
+    "provider": "synthetic-jinjiang",
+    "sourceUrl": null,
+    "hotel": {
+      "canonicalHotelKey": "synthetic:hotel-001",
+      "providerHotelId": "synthetic-001",
+      "name": "SYNTHETIC · 锦江酒店示例",
+      "city": "上海"
+    },
+    "stay": {
+      "checkIn": "2027-03-10",
+      "checkOut": "2027-03-12",
+      "timeZone": "Asia/Shanghai",
+      "guests": 2,
+      "rooms": 1,
+      "childAges": []
+    },
+    "roomType": "标准大床房",
+    "breakfast": "双早",
+    "cancellationPolicy": "入住前1天18:00前免费取消",
+    "paymentType": "prepay",
+    "access": "public",
+    "evidence": "text",
+    "observedAt": "2026-10-31T10:00:00.000Z",
+    "price": {
+      "currency": "CNY",
+      "totalMinor": 33000,
+      "originalMinor": 33000,
+      "taxesMinor": 0,
+      "feesMinor": 0,
+      "discountMinor": 0,
+      "pointsUsed": 0,
+      "pointsEarned": 330,
+      "taxesIncluded": true,
+      "feesIncluded": true
+    }
+  },
+  {
+    "provider": "synthetic-ota",
+    "sourceUrl": null,
+    "hotel": {
+      "canonicalHotelKey": "synthetic:hotel-001",
+      "providerHotelId": "synthetic-ota-001",
+      "name": "SYNTHETIC · 锦江酒店示例",
+      "city": "上海"
+    },
+    "stay": {
+      "checkIn": "2027-03-10",
+      "checkOut": "2027-03-12",
+      "timeZone": "Asia/Shanghai",
+      "guests": 2,
+      "rooms": 1,
+      "childAges": []
+    },
+    "roomType": "标准大床房",
+    "breakfast": "无早",
+    "cancellationPolicy": "入住前1天18:00前免费取消",
+    "paymentType": "prepay",
+    "access": "public",
+    "evidence": "text",
+    "observedAt": "2026-10-31T09:00:00.000Z",
+    "price": {
+      "currency": "CNY",
+      "totalMinor": 30000,
+      "originalMinor": 30000,
+      "taxesMinor": 0,
+      "feesMinor": 0,
+      "discountMinor": 0,
+      "pointsUsed": 0,
+      "pointsEarned": null,
+      "taxesIncluded": true,
+      "feesIncluded": true
+    }
+  }
+]
