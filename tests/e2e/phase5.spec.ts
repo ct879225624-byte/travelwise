@@ -25,7 +25,7 @@ test("PERSONAL-14 未登录和无效会话不能读取或写入私人数据", as
   const paths = ["/api/personal/summary", "/api/personal/points", "/api/personal/scenarios", "/api/personal/actions", "/api/personal/tasks"];
   for (const path of paths) { const response = await request.get(path); expect(response.status()).toBe(401); expect(await response.text()).not.toContain("availablePoints"); }
   for (const path of ["/api/personal/membership", "/api/personal/points", "/api/personal/scenarios", "/api/personal/actions", "/api/personal/tasks", "/api/personal/rewards/credit", "/api/personal/rewards/realize", "/api/personal/qualification"]) expect((await request.post(path, { data: {} })).status()).toBe(401);
-  await page.goto("/me/records"); await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/me/records"); await expect(page).toHaveURL(/\/#try$/);
   const invalid = await browser.newContext();
   try {
     await invalid.addCookies([{ name: "authjs.session-token", value: "invalid-session", domain: "127.0.0.1", path: "/" }]);

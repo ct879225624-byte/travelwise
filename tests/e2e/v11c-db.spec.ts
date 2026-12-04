@@ -19,7 +19,7 @@ test("C private endpoints protect anonymous requests", async ({ page, request })
   expect((await request.get("/api/personal/opportunities")).status()).toBe(401);
   expect((await request.post("/api/personal/opportunities", { data: {} })).status()).toBe(401);
   expect((await request.patch(`/api/personal/reminders/${randomUUID()}`, { data: { status: "read" } })).status()).toBe(401);
-  await page.goto("/me"); await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/me"); await expect(page).toHaveURL(/\/#try$/);
 });
 
 test("C empty data shows genuine no-opportunity and normal reminder state", async ({ page }, info) => {
