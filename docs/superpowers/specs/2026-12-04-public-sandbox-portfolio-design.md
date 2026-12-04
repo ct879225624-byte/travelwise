@@ -60,13 +60,14 @@ Owner 决定把它转成**求职作品集主项目，面向业务类岗位，中
 
 - `owners` 加列：`kind`（`owner` | `guest`，默认 `owner`）、`expires_at`（timestamptz）。DB CHECK：`kind='guest'` ⇔ `expires_at IS NOT NULL`；访客 `auth_subject` 为 NULL 或带固定 `guest:` 前缀（实施者择一，需保证不与管理员邮箱冲突）。
 - 身份解析改为：管理员会话 → 原 Owner（行为不变）；否则有效访客 Cookie → 对应 guest owner（且 DB 中未过期）；否则未登录。
-- **访客默认拒绝，只开白名单**（Claude 的决定：改了 `getOwner()` 后所有走 `requireOwner()` 的入口会自动对访客开放，包括证据上传，所以必须反过来做）。访客身份解析与 Owner 分开：`requireOwner()` 保持只认管理员 Owner；新增一个“Owner 或访客”的解析函数，只在白名单入口使用。白名单：
+- **访客写操作默认拒绝，只开白名单**（Claude 的决定：改了 `getOwner()` 后所有走 `requireOwner()` 的入口会自动对访客开放，包括证据上传，所以必须反过来做）。实现方式（写计划时根据代码确定）：服务层 32 处内部调用 `requireOwner()` 取当前身份，因此 `requireOwner()`/`getOwner()` 改为返回“Owner 或访客”（带 `kind`），读操作天然只能读到自己的数据；**所有个人写入口都是 `src/app/api/personal/*` Route Handler 且都先调用 `ownerApi()`**，在 `ownerApi()` 加 `allowGuest` 参数、默认 `false`，访客命中未声明 `allowGuest` 的路由一律 403，并用静态测试保证每个个人路由都调用了 `ownerApi()`。白名单：
   - 比价：`/booking`、`/booking/[id]` 及其方案、报价、快速导入 API（**不含**证据上传 `bookings/[id]/evidence`）；
-  - 积分：钱包与积分批次的查看、录入、调整/消耗；
-  - 计算器：保存/查看/删除方案（`/api/personal/scenarios`）；
-  - 提醒：查看、标记已读/完成/忽略；
-  - `/me` 首页：只读展示（机会、提醒、积分到期、酒店摘要）。
-  - 其余个人能力（活动参与 actions、任务 tasks、奖励到账/兑现 rewards、机会档案编辑、`/me/records`）对访客不开放，页面显示“试用版未开放，可看案例页了解”。
+  - 积分：会员资料（`/api/personal/membership`）、积分录入/调整/消耗/到期（`/api/personal/points`）；
+  - 计算器：保存/查看/删除方案（`/api/personal/scenarios`）、计算器读取汇总（`/api/personal/summary`）；
+  - 提醒：标记已读/完成/忽略（`/api/personal/reminders/[id]`）；
+  - 页面：`/me`、`/me/records`、`/booking`、`/booking/[id]` 对访客可见（只显示访客自己的数据；积分录入表单在 `/me/records`）。
+  - 其余个人写操作（活动参与 actions、任务 tasks、奖励到账/兑现 rewards、资格核对 qualification、机会确认 opportunities、证据上传/读取）对访客返回 403，提示“试用版未开放此功能，可看案例页了解”，页面按钮保持不变、点击后显示这条提示。
+- 未登录访客访问 `/me`、`/me/records`、`/booking*` 时，重定向到首页试用入口（`/#try`），不再跳到管理员登录页。
 - 管理员专属能力（`/admin/*`、雷达、内容发布、AI 录入、证据上传）访客一律拒绝。
 - **管理员已登录时**：首页“立即试用”按钮改为提示“你已以管理员登录，请在无痕窗口中试用”，不进入沙盒，避免演示时露出真实数据（Claude 的决定）。
 
@@ -91,7 +92,7 @@ Owner 决定把它转成**求职作品集主项目，面向业务类岗位，中
 ### 5.4 限额与防滥用
 
 - 访客禁止：证据截图上传、白名单外的个人能力、任何管理员能力。导入原文沿用现有上限（`importer.ts` 110,000 字符 + `request-security.ts` 128 KiB 请求体）。
-- 每访客上限（数值可由实施者调整并写在一个常量文件里）：比价方案 5、每方案报价 20、导入草稿 10、积分批次 30、积分流水 100、保存方案 20、提醒 50。超限返回明确中文提示。白名单外的表不需要限额，因为访客写不进去。
+- 每访客上限（数值可由实施者调整并写在一个常量文件里）：比价方案 5、每方案报价 20、导入草稿 10、积分批次 30、积分流水 100、保存方案 20。超限返回明确中文提示。提醒由系统根据访客数据生成，不单独限额；白名单外的表访客写不进去，也不需要限额。
 - 新建访客限流：按客户端 IP 每小时 5 个；全站同时有效访客上限 300，超过显示“试用名额已满，请稍后再来”。IP 只在内存中用于计数，不落库。实施者需确认生产 nginx 传递的真实客户端 IP 头（`X-Forwarded-For`/`X-Real-IP`），只信任来自 127.0.0.1 的代理头。
 - 现有管理员登录限流器（`src/shared/login-attempts.ts`，全局计数）保持不变。
 
