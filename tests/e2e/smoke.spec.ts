@@ -16,7 +16,7 @@ test("公开浏览流程可从首页进入活动详情", async ({ page }) => {
 
 test("四个导航入口可用", async ({ page }) => {
   await page.goto("/");
-  for (const [label, path] of [["发现", "/discover"], ["攻略", "/guides"], ["计算", "/calculate"], ["我的", "/me"]] as const) {
+  for (const [label, path] of [["发现", "/discover"], ["攻略", "/guides"], ["计算", "/calculate"], ["试用", "/#try"]] as const) {
     await page.getByRole("link", { name: label }).first().click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   }

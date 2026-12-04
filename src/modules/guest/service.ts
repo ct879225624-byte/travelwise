@@ -1,6 +1,9 @@
 import { and, count, eq, gt } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { getDatabase } from "@/db/client";
 import { owners } from "@/db/schema";
+import { getAdmin } from "@/modules/admin/auth";
+import { GUEST_COOKIE } from "./cookie";
 import { getOwner, withOwner } from "@/modules/personal/auth";
 import { deleteGuestOwners } from "./cleanup";
 import { seedGuestSampleData } from "./sample-data";
@@ -35,4 +38,19 @@ export async function resetCurrentGuest(): Promise<{ ownerId: string; expiresAt:
   if (actor?.kind !== "guest") return null;
   await deleteGuestOwners(getDatabase(), { ownerIds: [actor.id] });
   return createGuest();
+}
+
+export type Visitor = { kind: "anonymous" } | { kind: "admin" } | { kind: "guest"; expiresAt: Date };
+
+// For page chrome (nav, banner, home buttons). Never throws: anything unexpected renders as an anonymous visitor.
+export async function currentVisitor(): Promise<Visitor> {
+  try {
+    if (await getAdmin()) return { kind: "admin" };
+    // No guest cookie means no database lookup (keeps DEMO mode and anonymous traffic DB-free).
+    if (!(await cookies()).get(GUEST_COOKIE)) return { kind: "anonymous" };
+    const actor = await getOwner();
+    return actor?.kind === "guest" && actor.expiresAt ? { kind: "guest", expiresAt: actor.expiresAt } : { kind: "anonymous" };
+  } catch {
+    return { kind: "anonymous" };
+  }
 }
