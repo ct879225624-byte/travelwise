@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "今日决策 · 我的 TravelWise", robots: { index: false, follow: false } };
 const date = (d: Date | null) => d ? d.toLocaleDateString("zh-CN", { timeZone: "Asia/Hong_Kong" }) : "未设置";
 export default async function MePage() {
-  if (!await getOwner()) redirect("/admin/login?callbackUrl=/me");
+  if (!await getOwner()) redirect("/#try");
   const [data, engine, bookings] = await Promise.all([dashboard(), personalOpportunityEngine(), listBookingPlans()]);
   const pending = engine.reminders.filter((r) => r.active && ["pending", "read"].includes(r.status));
   const tasks = data.tasks.filter((t) => t.status === "todo" && !engine.reminders.some((r) => r.active && r.sourceKey.startsWith(`task:${t.id}:`)));

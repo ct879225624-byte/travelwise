@@ -17,7 +17,7 @@ const deadlineLabels: Record<string, string> = { official: "官方确认", "rule
 
 export default async function MePage() {
   const owner = await getOwner();
-  if (!owner) redirect("/admin/login?callbackUrl=/me/records");
+  if (!owner) redirect("/#try");
   const data = await dashboard();
   const membership = data.wallets[0]?.wallet;
   const activeGroups = [

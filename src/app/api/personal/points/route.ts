@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { addPoints, adjustPoints, adjustmentInputSchema, consumeInputSchema, consumePoints, dashboard, expireInputSchema, expirePoints, pointsInputSchema } from "@/modules/personal/service";
 import { readJson, apiError, jsonSafe, ownerApi, privateJson } from "../_shared";
-export async function GET(request: NextRequest) { try { await ownerApi(request); const result = await dashboard(); return privateJson(jsonSafe({ batches: result.batches, summary: result.summary })); } catch (error) { return apiError(error); } }
+export async function GET(request: NextRequest) { try { await ownerApi(request, false, { allowGuest: true }); const result = await dashboard(); return privateJson(jsonSafe({ batches: result.batches, summary: result.summary })); } catch (error) { return apiError(error); } }
 export async function POST(request: NextRequest) {
   try {
-    await ownerApi(request, true);
+    await ownerApi(request, true, { allowGuest: true });
     const body = await readJson(request) as Record<string, unknown>;
     if (body.op === "credit") {
       const parsed = pointsInputSchema.safeParse(body); if (!parsed.success) return privateJson({ error: "Invalid input" }, { status: 400 });
