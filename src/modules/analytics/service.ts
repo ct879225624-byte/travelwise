@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, count, gte, lte, sql } from "drizzle-orm";
+import { and, count, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { analyticsEvents, type AnalyticsEventName } from "@/db/schema";
 import { getOwner, type Actor } from "@/modules/personal/auth";
@@ -53,17 +53,13 @@ const FUNNEL: { step: AnalyticsEvent; events: AnalyticsEvent[] }[] = [
 ];
 
 // A session counts at a step only if it also reached every earlier step inside the window.
-// ponytail: loads (session, event) pairs for the window into memory; move to SQL if volume grows past a few hundred thousand rows.
+// Aggregated in SQL so the result is always five numbers, however many sessions the window holds.
 export async function funnel(days: 7 | 30, now = new Date()): Promise<{ step: AnalyticsEvent; sessions: number }[]> {
-  const rows = await getDatabase().selectDistinct({ sessionId: analyticsEvents.sessionId, event: analyticsEvents.event }).from(analyticsEvents)
-    .where(gte(analyticsEvents.occurredAt, new Date(now.getTime() - days * DAY)));
-  const reached = new Map<string, Set<AnalyticsEvent>>();
-  for (const row of rows) reached.set(row.sessionId, (reached.get(row.sessionId) ?? new Set()).add(row.event));
-  let survivors = [...reached.values()];
-  return FUNNEL.map(({ step, events }) => {
-    survivors = survivors.filter((seen) => events.some((event) => seen.has(event)));
-    return { step, sessions: survivors.length };
-  });
+  const reached = sql.join(FUNNEL.map(({ events }, i) => sql`bool_or(${inArray(analyticsEvents.event, events)}) AS ${sql.raw(`s${i}`)}`), sql`, `);
+  const counts = sql.join(FUNNEL.map((_, i) => sql.raw(`count(*) FILTER (WHERE ${FUNNEL.slice(0, i + 1).map((__, j) => `s${j}`).join(" AND ")})::int AS c${i}`)), sql`, `);
+  const [row] = await getDatabase().execute(sql`SELECT ${counts} FROM (SELECT ${reached} FROM ${analyticsEvents}
+    WHERE ${gte(analyticsEvents.occurredAt, new Date(now.getTime() - days * DAY))} GROUP BY ${analyticsEvents.sessionId}) per_session`) as unknown as Record<string, number>[];
+  return FUNNEL.map(({ step }, i) => ({ step, sessions: Number(row[`c${i}`]) }));
 }
 
 export async function dailyCounts(days: 7 | 30, now = new Date()): Promise<{ day: string; event: AnalyticsEvent; count: number }[]> {

@@ -29,5 +29,5 @@ export async function deleteGuestOwners(db: Database, target: { expiredBefore: D
 }
 
 export async function deleteOldAnalyticsEvents(db: Database, before: Date): Promise<number> {
-  return (await db.delete(analyticsEvents).where(lt(analyticsEvents.occurredAt, before)).returning({ id: analyticsEvents.id })).length;
+  return (await db.delete(analyticsEvents).where(lt(analyticsEvents.occurredAt, before))).count;
 }

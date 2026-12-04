@@ -114,7 +114,6 @@ export async function addBookingQuote(planId: string, input: unknown) {
     await ownerLock(tx, owner.id);
     const plan = (await tx.select().from(bookingPlans).where(and(eq(bookingPlans.id, planId), eq(bookingPlans.ownerId, owner.id))).limit(1))[0];
     if (!plan) throw new Error("酒店方案不存在");
-    await assertGuestQuota(tx, owner, "quotesPerPlan", { planId });
     const evidencePath = value.evidencePath ? normalizeEvidencePath(owner.id, value.evidencePath) : null;
     if (evidencePath) {
       const metadata = await statEvidenceFile(owner.id, evidencePath.logicalPath);
@@ -124,6 +123,8 @@ export async function addBookingQuote(planId: string, input: unknown) {
     }
     const existing = (await tx.select().from(bookingQuotes).where(and(eq(bookingQuotes.ownerId, owner.id), eq(bookingQuotes.idempotencyKey, key))).limit(1))[0];
     if (existing) return { quote: existing, idempotent: true };
+    // After the idempotency lookup, so retrying a quote that was already saved at the limit returns it instead of a quota error.
+    await assertGuestQuota(tx, owner, "quotesPerPlan", { planId });
     const storedEvidencePath = evidencePath?.logicalPath ?? null;
     if (value.importId) {
       const imported = (await tx.select({ id: bookingQuoteImports.id, ownerId: bookingQuoteImports.ownerId, status: bookingQuoteImports.status }).from(bookingQuoteImports).where(and(eq(bookingQuoteImports.id, value.importId), eq(bookingQuoteImports.ownerId, owner.id))).limit(1))[0];

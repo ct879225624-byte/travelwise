@@ -151,9 +151,9 @@ export async function consumePoints(input: z.input<typeof consumeInputSchema>) {
 export async function expirePoints(input: z.input<typeof expireInputSchema>) {
   const owner = await requireOwner(); const value = expireInputSchema.parse(input); const request = { operation: "expire", batchId: value.batchId };
   return ownerTransaction(getDatabase(), owner.id, async (tx) => {
-    await assertGuestQuota(tx, owner, "pointTransactions");
     const existing = (await tx.select().from(pointTransactions).where(and(eq(pointTransactions.ownerId, owner.id), eq(pointTransactions.idempotencyKey, value.idempotencyKey))).limit(1))[0];
     if (existing) { assertSameRequest(existing.requestHash, request); return { points: -existing.points, idempotent: true }; }
+    await assertGuestQuota(tx, owner, "pointTransactions");
     const batch = (await tx.select().from(pointBatches).where(and(eq(pointBatches.id, value.batchId), eq(pointBatches.ownerId, owner.id))).for("update"))[0];
     if (!batch) throw new Error("积分批次不存在");
     if (batch.expiryStatus !== "known" || !batch.expiresAt || batch.expiresAt > new Date()) throw new Error("只有已确认且已到期的积分批次可以登记过期");

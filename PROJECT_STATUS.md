@@ -5,7 +5,7 @@
 - 迁移 `0013_bumpy_doctor_faustus.sql`：`owners.kind`/`expires_at` + CHECK `owner_guest_expiry`，新表 `analytics_events`。
 - 验证（隔离测试库 `travelwise_test`）：check（lint/typecheck/102 unit/迁移检查）、build、79 PG integration、DEMO E2E 36 PASS（68 DB 专属 SKIP）、完整 DB E2E 99 PASS（5 个既有重复截图 SKIP，无新增 SKIP）。 GitHub Actions 手动运行 47377654340（`be005dd`，2026-12-05）全部通过，计数与本地一致。
 - 既有 E2E 调整：匿名访问 `/me`、`/me/records` 现在跳 `/#try`（原为管理员登录页），导航“我的”改为“试用”；相应断言已更新，401 校验不变。
-- `/case` 文案 Owner 已审定（2026-12-05，未加个人动机句）。待办：部署前只读核查生产 nginx `limit_req`/`limit_conn` 阈值，并确认 nginx 覆盖 `X-Forwarded-For`、是否经 Cloudflare 代理（限流按首个 XFF 值）；生产需定时运行 `guest:cleanup`。
+- `/case` 文案 Owner 已审定（2026-12-05，未加个人动机句）。部署阻塞项：① 只读核查生产 nginx `limit_req`/`limit_conn` 阈值，确认 nginx 覆盖 `X-Forwarded-For`、是否经 Cloudflare 代理（限流按首个 XFF 值；XFF 缺失时全站共用 `unknown` 一个桶，试用会不可用）；② 发布包不含 `src`/`scripts`/`tsx`，`guest:cleanup` 需仿雷达 runner 从发布 SHA 打成单文件 bundle 放入 `/srv/travelwise/jobs/` 并配 timer，否则过期访客和 180 天前事件不会被删。
 - `PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED`。未 push、未部署，未访问 VPS / nginx / Blue Room / 生产库。
 
 # TravelWise V1.1-C 完成（2026-10-25，Asia/Hong_Kong）

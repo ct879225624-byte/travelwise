@@ -54,7 +54,10 @@ describe("guest sandbox quotas", () => {
     const g = await actor("guest");
     const [{ plan: a }, { plan: b }] = await withOwner(g, async () => [await createBookingPlan(planInput()), await createBookingPlan(planInput())]);
     await withOwner(g, () => times(20, () => addBookingQuote(a.id, quoteInput())));
-    await withOwner(g, () => times(20, () => addBookingQuote(b.id, quoteInput())));
+    await withOwner(g, () => times(19, () => addBookingQuote(b.id, quoteInput())));
+    const last = { ...quoteInput(), idempotencyKey: randomUUID() };
+    await withOwner(g, () => addBookingQuote(b.id, last));
+    await expect(withOwner(g, () => addBookingQuote(b.id, last))).resolves.toMatchObject({ idempotent: true });
     await expect(withOwner(g, () => addBookingQuote(a.id, quoteInput()))).rejects.toThrow("试用版已达上限：报价最多 20 个");
   });
 
