@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const state = vi.hoisted(() => ({ admin: null as { email: string } | null, createGuest: vi.fn(), resetCurrentGuest: vi.fn() }));
+const state = vi.hoisted(() => ({ admin: null as { email: string } | null, createGuest: vi.fn(), resetCurrentGuest: vi.fn(), track: vi.fn() }));
+vi.mock("@/modules/analytics/service", () => ({ trackForRequest: state.track }));
 vi.mock("@/modules/admin/auth", () => ({ getAdmin: async () => state.admin }));
 vi.mock("@/modules/guest/service", () => {
   class GuestCapacityError extends Error {}
@@ -19,7 +20,7 @@ const post = (path: string, ip: string, origin = "https://travelwise.test") => n
 
 beforeEach(() => {
   process.env.AUTH_SECRET = SECRET;
-  state.admin = null;
+  state.admin = null; state.track.mockReset();
   state.createGuest.mockReset().mockResolvedValue({ ownerId: NEW_ID, expiresAt: new Date(Date.now() + 864e5) });
   state.resetCurrentGuest.mockReset().mockResolvedValue({ ownerId: NEW_ID, expiresAt: new Date(Date.now() + 864e5) });
 });
@@ -33,6 +34,7 @@ describe("POST /api/guest/start", () => {
     expect(cookie).toMatch(/^tw_guest=/);
     expect(cookie).toMatch(/HttpOnly/i); expect(cookie).toMatch(/SameSite=lax/i); expect(cookie).toMatch(/Path=\//); expect(cookie).toMatch(/Expires=/);
     expect(verifyGuestCookie(decodeURIComponent(cookie.split(";")[0].slice("tw_guest=".length)), SECRET)?.ownerId).toBe(NEW_ID);
+    expect(state.track).toHaveBeenCalledWith(expect.anything(), "sandbox_start", expect.objectContaining({ id: NEW_ID, kind: "guest" }));
   });
   it("rejects cross-site posts without creating", async () => {
     const res = await start(post("/api/guest/start", "198.51.100.2", "https://evil.test"));
@@ -62,6 +64,7 @@ describe("POST /api/guest/reset", () => {
     expect(state.resetCurrentGuest).toHaveBeenCalledTimes(1);
     expect(res.headers.get("location")).toBe("/me");
     expect(res.headers.get("set-cookie")).toMatch(/^tw_guest=/);
+    expect(state.track).toHaveBeenCalledWith(expect.anything(), "sandbox_reset", expect.objectContaining({ kind: "guest" }));
   });
   it("sends non-guests to the trial entry without a cookie", async () => {
     state.resetCurrentGuest.mockResolvedValueOnce(null);

@@ -6,6 +6,7 @@ import { ArrowRight, CircleAlert, Coins, GitCompareArrows, Info, ShieldCheck } f
 import { calculateActivityReward, compareOfferQuotes, compareRateQuotes, formatMicros, formatMinor, parseMinor, parsePointValue, parsePoints, simulateStacking } from "@/modules/decision";
 import type { OfferQuote, Quote, RuleApplicability, StackingRelation } from "@/modules/decision";
 import { SectionHeading } from "@/components/section-heading";
+import { TrackEvent } from "@/components/track-event";
 import type { PublicPromotion } from "@/modules/intelligence/model";
 
 type CalculatorType = "rate-comparison" | "offer-comparison" | "activity-reward";
@@ -42,6 +43,8 @@ export function CalculatorCenter({ only, initialReward, promotionRef }: { only?:
     { href: "/calculate/rewards", icon: ShieldCheck, title: "活动回报计算", text: "把本来就要花的钱与为达标增加的成本分开。" },
   ];
   return <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14 lg:px-8">
+    {/* Inputs start with example values, so the first result exists on mount: one event per calculator page. */}
+    <TrackEvent event="calculator_used" />
     <SectionHeading eyebrow="Decision" title="把实际价值算清楚" description="输入 App 或来源中看到的实际报价。计算结果会把现金、积分、估值、证据和未知条件分开说明。" />
     {!only && <div className="mt-8 grid gap-4 md:grid-cols-3">{cards.map(({ href, icon: Icon, title, text }) => <Link key={href} href={href} className="focus-ring rounded-3xl border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-brand/35"><span className="grid size-10 place-items-center rounded-2xl bg-amber-50 text-accent"><Icon size={20} /></span><h2 className="mt-5 text-lg font-extrabold text-brand-deep">{title}</h2><p className="mt-2 text-sm leading-6 text-muted">{text}</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand">开始计算<ArrowRight size={15} /></span></Link>)}</div>}
     {restoreMessage && <Notice>{restoreMessage}</Notice>}

@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (!process.env.AUTH_SECRET) return new Response("Guest sandbox is not configured", { status: 503 });
   if (!limiter.consume(clientIp(request))) return seeOther("/?trial=limited#try");
   try {
-    return enterSandbox(await createGuest());
+    return await enterSandbox(request, await createGuest(), "sandbox_start");
   } catch (error) {
     return startFailed(error);
   }
