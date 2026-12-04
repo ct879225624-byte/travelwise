@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { getDatabase, type Database } from "@/db/client";
 import { auditLogs, bookingPlans, bookingQuoteImports, bookingQuotes, owners, personalReminders } from "@/db/schema";
 import { requireOwner } from "@/modules/personal/auth";
+import { assertGuestQuota } from "@/modules/guest/quota";
 import { bookingPlanInputSchema, bookingPlanPatchSchema, bookingQuoteInputSchema } from "./types";
 import { normalizeEvidencePath, readEvidenceFile, removeEvidenceFile, statEvidenceFile, withEvidenceBackupLock } from "./evidence-storage";
 import { comparabilityKey, importReadiness, parseQuoteImport, quoteImportInputSchema, type ParsedQuote } from "./importer";
@@ -50,7 +51,7 @@ export async function readBookingEvidence(ownerId: string, evidencePath: string)
 }
 
 export async function createBookingPlan(input: unknown) {
-  const owner = await requireOwner(); const value = bookingPlanInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
+  const owner = await requireOwner(); await assertGuestQuota(owner, "bookingPlans"); const value = bookingPlanInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
   return getDatabase().transaction(async (tx) => {
     await ownerLock(tx, owner.id);
     const existing = (await tx.select().from(bookingPlans).where(and(eq(bookingPlans.ownerId, owner.id), eq(bookingPlans.idempotencyKey, key))).limit(1))[0];
@@ -102,7 +103,7 @@ export async function deleteBookingPlan(id: string) {
 }
 
 export async function addBookingQuote(planId: string, input: unknown) {
-  const owner = await requireOwner(); const value = bookingQuoteInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
+  const owner = await requireOwner(); await assertGuestQuota(owner, "quotesPerPlan", { planId }); const value = bookingQuoteInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
   return withEvidenceBackupLock(() => getDatabase().transaction(async (tx) => {
     await ownerLock(tx, owner.id);
     const plan = (await tx.select().from(bookingPlans).where(and(eq(bookingPlans.id, planId), eq(bookingPlans.ownerId, owner.id))).limit(1))[0];
@@ -133,7 +134,7 @@ export async function addBookingQuote(planId: string, input: unknown) {
 }
 
 export async function createQuoteImport(input: unknown) {
-  const owner = await requireOwner(); const value = quoteImportInputSchema.parse(input); const parsed = parseQuoteImport(value);
+  const owner = await requireOwner(); await assertGuestQuota(owner, "quoteImports"); const value = quoteImportInputSchema.parse(input); const parsed = parseQuoteImport(value);
   const rows = parsed.map((item) => ({ ...item, sourceUrl: item.sourceUrl || value.sourceUrl || "" }));
   const row = (await getDatabase().insert(bookingQuoteImports).values({ ownerId: owner.id, inputType: value.inputType, rawText: value.content, sourceUrl: value.sourceUrl ?? null, parseVersion: "v1.3-b-1", parsedFields: { rows }, uncertainFields: [...new Set(rows.flatMap((item) => item.uncertainFields))], manualRevisions: [], status: "draft" }).returning())[0];
   return { import: row, rows };

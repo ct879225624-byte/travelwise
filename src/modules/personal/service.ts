@@ -4,6 +4,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDatabase, type Database } from "@/db/client";
 import { actionTasks, actions, auditLogs, owners, pointBatches, pointTransactions, programs, promotionVersions, promotions, rewardRecords, savedScenarios, wallets } from "@/db/schema";
 import { requireOwner } from "./auth";
+import { assertGuestQuota } from "@/modules/guest/quota";
 import { z } from "zod";
 import { evaluateQualification } from "@/modules/decision/qualification";
 import { scenarioOpportunityBasis } from "./opportunity-service";
@@ -117,13 +118,13 @@ async function creditPointsTx(tx: Tx, ownerId: string, input: z.output<typeof po
 }
 
 export async function addPoints(input: z.input<typeof pointsInputSchema>) {
-  const owner = await requireOwner(); const value = pointsInputSchema.parse(input);
+  const owner = await requireOwner(); await assertGuestQuota(owner, "pointBatches"); await assertGuestQuota(owner, "pointTransactions"); const value = pointsInputSchema.parse(input);
   validateExpiry(value);
   return ownerTransaction(getDatabase(), owner.id, (tx) => creditPointsTx(tx, owner.id, value));
 }
 
 export async function adjustPoints(input: z.input<typeof adjustmentInputSchema>) {
-  const owner = await requireOwner(); const value = adjustmentInputSchema.parse(input); const db = getDatabase();
+  const owner = await requireOwner(); await assertGuestQuota(owner, "pointBatches"); await assertGuestQuota(owner, "pointTransactions"); const value = adjustmentInputSchema.parse(input); const db = getDatabase();
   if (value.points > 0n) {
     const credit = pointsInputSchema.parse({ programCode: value.programCode, source: value.source, sourceType: "manual_adjustment", points: value.points.toString(), expiryStatus: "unknown", evidenceNote: value.note ?? "手动正向调整", idempotencyKey: value.idempotencyKey });
     return ownerTransaction(db, owner.id, (tx) => creditPointsTx(tx, owner.id, credit, { kind: "adjustment", referenceType: "manual_adjustment", requestValue: value }));
@@ -136,7 +137,7 @@ export async function adjustPoints(input: z.input<typeof adjustmentInputSchema>)
 }
 
 export async function consumePoints(input: z.input<typeof consumeInputSchema>) {
-  const owner = await requireOwner(); const value = consumeInputSchema.parse(input); const db = getDatabase();
+  const owner = await requireOwner(); await assertGuestQuota(owner, "pointTransactions"); const value = consumeInputSchema.parse(input); const db = getDatabase();
   return ownerTransaction(db, owner.id, async (tx) => {
     const { wallet } = await walletFor(tx, owner.id, value.programCode);
     return { points: value.points, ...await consumePointsTx({ ...value, points: value.points.toString() }, tx, owner.id, wallet.id) };
@@ -144,7 +145,7 @@ export async function consumePoints(input: z.input<typeof consumeInputSchema>) {
 }
 
 export async function expirePoints(input: z.input<typeof expireInputSchema>) {
-  const owner = await requireOwner(); const value = expireInputSchema.parse(input); const request = { operation: "expire", batchId: value.batchId };
+  const owner = await requireOwner(); await assertGuestQuota(owner, "pointTransactions"); const value = expireInputSchema.parse(input); const request = { operation: "expire", batchId: value.batchId };
   return ownerTransaction(getDatabase(), owner.id, async (tx) => {
     const existing = (await tx.select().from(pointTransactions).where(and(eq(pointTransactions.ownerId, owner.id), eq(pointTransactions.idempotencyKey, value.idempotencyKey))).limit(1))[0];
     if (existing) { assertSameRequest(existing.requestHash, request); return { points: -existing.points, idempotent: true }; }
@@ -210,7 +211,7 @@ export async function completeTask(taskId: string) {
 }
 
 export async function saveScenario(input: z.input<typeof scenarioInputSchema>) {
-  const owner = await requireOwner(); const value = scenarioInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
+  const owner = await requireOwner(); await assertGuestQuota(owner, "scenarios"); const value = scenarioInputSchema.parse(input); const key = value.idempotencyKey ?? crypto.randomUUID();
   const opportunityFingerprint = await scenarioOpportunityBasis(value.inputSnapshot.promotionId ?? value.inputSnapshot.promotionRef, value.ruleVersionIds);
   return ownerTransaction(getDatabase(), owner.id, async (tx) => {
     const existing = (await tx.select().from(savedScenarios).where(and(eq(savedScenarios.ownerId, owner.id), eq(savedScenarios.idempotencyKey, key))).limit(1))[0];
