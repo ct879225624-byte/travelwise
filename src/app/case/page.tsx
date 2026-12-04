@@ -4,7 +4,7 @@ import { TrackEvent } from "@/components/track-event";
 export const dynamic = "force-static";
 export const metadata = { title: "案例故事" };
 
-// 待 Owner 审定：本页文案由实施者按设计结构起草，只写开发事实，不含预估或虚构数字。
+// 文案已由 Owner 审定（2026-12-05）：只写开发事实，不含预估或虚构数字；上线后的真实使用数据待有数据再补。
 const sections: { title: string; body: React.ReactNode }[] = [
   { title: "问题", body: <p>住酒店时，同一晚可能有官网会员价、OTA 平台价和多倍积分价。标价低的不一定更划算：要把返还的积分折成钱，还要看早餐、取消政策是否一致，以及手里的积分什么时候到期。这些信息分散在不同 App 和邮件里，临下单时很难算清楚。</p> },
   { title: "拆解", body: <ul className="list-disc space-y-2 pl-5">
