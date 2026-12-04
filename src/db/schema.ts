@@ -22,6 +22,10 @@ export const taskStatus = pgEnum("task_status", ["todo", "completed", "cancelled
 export const monitorSourceType = pgEnum("monitor_source_type", ["web", "rss", "atom", "announcement", "help", "bank"]);
 export const monitorRunStatus = pgEnum("monitor_run_status", ["success", "unchanged", "changed", "error", "blocked"]);
 export const radarReviewStatus = pgEnum("radar_review_status", ["pending", "confirmed", "ignored", "duplicate"]);
+export const ownerKind = pgEnum("owner_kind", ["owner", "guest"]);
+export const analyticsEvent = pgEnum("analytics_event", ["home_view", "case_view", "sandbox_start", "booking_view", "quote_added", "quote_import_used", "comparison_viewed", "calculator_used", "points_recorded", "sandbox_reset"]);
+export const analyticsActor = pgEnum("analytics_actor", ["anonymous", "guest"]);
+export type AnalyticsEventName = (typeof analyticsEvent.enumValues)[number];
 export const aiInputType = pgEnum("ai_input_type", ["url", "text", "image", "radar"]);
 export const aiTaskStatus = pgEnum("ai_task_status", ["ready_for_review", "completed", "blocked", "failed"]);
 
@@ -136,8 +140,8 @@ export const guideEvidence = pgTable("guide_evidence", {
 
 // Owner IDs reserve tenant scope; this table is not an authentication system.
 export const owners = pgTable("owners", {
-  id: id(), authSubject: text("auth_subject").unique(), createdAt: createdAt(),
-});
+  id: id(), authSubject: text("auth_subject").unique(), kind: ownerKind("kind").notNull().default("owner"), expiresAt: instant("expires_at"), createdAt: createdAt(),
+}, (t) => [check("owner_guest_expiry", sql`(${t.kind} = 'guest') = (${t.expiresAt} IS NOT NULL)`)]);
 
 export const wallets = pgTable("wallets", {
   id: id(), ownerId: uuid("owner_id").notNull().references(() => owners.id), programId: uuid("program_id").notNull().references(() => programs.id),
@@ -349,3 +353,7 @@ export const aiExtractionTasks = pgTable("ai_extraction_tasks", {
   result: jsonb("result").$type<Record<string, unknown>>().notNull().default({}), status: aiTaskStatus("status").notNull().default("ready_for_review"),
   provider: text("provider"), model: text("model"), errorMessage: text("error_message"), createdBy: text("created_by").notNull(), createdAt: createdAt(), updatedAt: updatedAt(),
 }, (t) => [index("ai_tasks_status").on(t.status, t.createdAt), check("ai_source_required", sql`${t.sourceUrl} IS NOT NULL OR ${t.sourceText} IS NOT NULL OR ${t.sourceMime} IS NOT NULL`)]);
+
+export const analyticsEvents = pgTable("analytics_events", {
+  id: id(), sessionId: uuid("session_id").notNull(), actor: analyticsActor("actor").notNull(), event: analyticsEvent("event").notNull(), occurredAt: instant("occurred_at").notNull().defaultNow(),
+}, (t) => [index("analytics_events_occurred_at").on(t.occurredAt)]);
